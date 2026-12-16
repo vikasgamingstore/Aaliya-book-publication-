@@ -61,21 +61,41 @@ async function applyPaymentOptions() {
   const upiSection = document.getElementById("upi-section");
   const orUpi = document.getElementById("or-upi-title");
   const noMethod = document.getElementById("no-method-box");
+  const rzBox = document.getElementById("razorpay-box");
   if (!paymentRegistration) return;
 
   const { data: cs } = await supabaseClient.from("company_settings")
-    .select("payment_gateway_enabled, payment_upi_enabled").eq("id", 1).single();
+    .select("payment_gateway_enabled, payment_upi_enabled, razorpay_enabled").eq("id", 1).single();
   const gwOn  = cs?.payment_gateway_enabled !== false;
   const upiOn = cs?.payment_upi_enabled !== false;
+  const rzOn  = cs?.razorpay_enabled !== false;
 
   const link = (paymentRegistration.projects?.gateway_link || "").trim();
   const gwValid = gwOn && /^https:\/\//i.test(link);
   const showUpi = upiOn;
 
+  // Razorpay (instant, auto-confirmed)
+  const fee = Number(paymentRegistration.projects?.registration_fee || 0);
+  const rzValid = rzOn && fee > 0 && typeof Razorpay !== "undefined";
+  if (rzBox) {
+    rzBox.style.display = rzValid ? "block" : "none";
+    if (rzValid) {
+      const rzAmt = document.getElementById("razorpay-amount-display");
+      if (rzAmt) rzAmt.textContent = "\u20B9" + fee.toLocaleString("en-IN");
+      const rzBtn = document.getElementById("razorpay-pay-btn");
+      if (rzBtn && !rzBtn.dataset.bound) {
+        rzBtn.dataset.bound = "1";
+        rzBtn.addEventListener("click", startRazorpayPayment);
+      }
+    }
+  }
+  // "Or pay manually" heading only when another method is also visible
+  const orManual = document.getElementById("or-manual-title");
+  if (orManual) orManual.style.display = (rzValid && (gwValid || showUpi)) ? "block" : "none";
+
   if (gwBox) {
     gwBox.style.display = gwValid ? "block" : "none";
     if (gwValid) {
-      const fee = Number(paymentRegistration.projects?.registration_fee || 0);
       const amt = document.getElementById("gateway-amount-display");
       if (amt) amt.textContent = "\u20B9" + fee.toLocaleString("en-IN");
       if (gwBtn) gwBtn.href = link;
@@ -85,9 +105,95 @@ async function applyPaymentOptions() {
   if (upiTitle) upiTitle.style.display = gwValid ? "none" : "block";
   if (orUpi) orUpi.style.display = (gwValid && showUpi) ? "block" : "none";
   if (upiSection) upiSection.style.display = showUpi ? "block" : "none";
-  if (noMethod) noMethod.style.display = (!gwValid && !showUpi) ? "block" : "none";
+  if (noMethod) noMethod.style.display = (!rzValid && !gwValid && !showUpi) ? "block" : "none";
+
+  // If only Razorpay is available, the manual UTR form is not needed
+  if (rzValid && !gwValid && !showUpi) {
+    const form = document.getElementById("payment-form");
+    const ct = document.getElementById("confirm-title");
+    if (form) form.style.display = "none";
+    if (ct) ct.style.display = "none";
+  }
 
   if (showUpi) renderDynamicQr();
+}
+
+
+// ---------- Razorpay checkout ----------
+async function startRazorpayPayment() {
+  const btn = document.getElementById("razorpay-pay-btn");
+  const msg = document.getElementById("razorpay-msg");
+  const resetBtn = () => { btn.disabled = false; btn.textContent = "Pay Now"; };
+  msg.textContent = ""; msg.className = "form-msg";
+  if (!paymentRegistration) return;
+
+  btn.disabled = true; btn.textContent = "Please wait...";
+
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) { window.location.href = "login.html?next=payment.html" + window.location.search; return; }
+
+    const res = await fetch("/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ registration_id: paymentRegistration.id }),
+    });
+    const order = await res.json().catch(() => ({}));
+    if (!res.ok || !order.order_id) {
+      msg.textContent = order.error || "Could not start payment. Please try again.";
+      msg.classList.add("error");
+      resetBtn();
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency || "INR",
+      name: "Aaliya Book Publication",
+      description: (order.project_name || "Project") + " - Registration Fee",
+      order_id: order.order_id,
+      prefill: { email: session.user.email || "" },
+      theme: { color: "#12284C" },
+      modal: { ondismiss: resetBtn },
+      handler: async function (resp) {
+        btn.textContent = "Confirming payment...";
+        try {
+          const vRes = await fetch("/api/verify-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              razorpay_order_id: resp.razorpay_order_id,
+              razorpay_payment_id: resp.razorpay_payment_id,
+              razorpay_signature: resp.razorpay_signature,
+            }),
+          });
+          const v = await vRes.json().catch(() => ({}));
+          if (vRes.ok && v.ok) {
+            msg.textContent = "Payment successful! Your registration is confirmed. Opening your profile...";
+            msg.classList.add("ok");
+          } else {
+            msg.textContent = (v.error || "Payment received. Confirmation may take a minute.") + " Opening your profile...";
+            msg.classList.add("ok");
+          }
+        } catch (e) {
+          msg.textContent = "Payment received. Confirmation may take a minute. Opening your profile...";
+          msg.classList.add("ok");
+        }
+        setTimeout(() => window.location.replace("dashboard.html#home"), 1800);
+      },
+    });
+    rzp.on("payment.failed", function (r) {
+      msg.textContent = "Payment failed" + (r && r.error && r.error.description ? ": " + r.error.description : ".") + " Please try again.";
+      msg.classList.add("error");
+      resetBtn();
+    });
+    rzp.open();
+  } catch (e) {
+    msg.textContent = "Something went wrong. Please try again.";
+    msg.classList.add("error");
+    resetBtn();
+  }
 }
 
 
