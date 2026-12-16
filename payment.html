@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="css/style.css">
 <style>
 /* Payment page — mobile fit (Android + iOS) */
-.form-wrap, .pay-box, .pay-amount-box, #gateway-box, #upi-section { max-width:100%; box-sizing:border-box; }
+.form-wrap, .pay-box, .pay-amount-box, #gateway-box, #upi-section, #razorpay-box { max-width:100%; box-sizing:border-box; }
 .pay-box { display:block !important; }
 .pay-box > div { min-width:0; max-width:100%; }
 .qr-holder { display:block !important; width:100% !important; max-width:100% !important; box-sizing:border-box !important; text-align:center; padding:16px; margin:0 0 16px; overflow:hidden; }
@@ -54,6 +54,19 @@
       <div class="step-pill done">1. Account</div>
       <div class="step-pill done">2. Project &amp; Address</div>
       <div class="step-pill active">3. Payment</div>
+    </div>
+
+    <!-- Razorpay: instant online payment (auto-confirmed) -->
+    <div id="razorpay-box" style="display:none">
+      <div class="fieldset-title">Pay Online — Instant Confirmation</div>
+      <div class="pay-amount-box">
+        <div class="pay-amount-label">Registration fee</div>
+        <div class="pay-amount" id="razorpay-amount-display">₹0</div>
+        <p class="field-hint">Pay by UPI, card, netbanking or wallet. Your registration is confirmed automatically right after payment.</p>
+      </div>
+      <button type="button" id="razorpay-pay-btn" class="btn btn-brass btn-block" style="margin-bottom:8px">Pay Now</button>
+      <div id="razorpay-msg" class="form-msg"></div>
+      <div class="fieldset-title" id="or-manual-title" style="margin-top:22px">Or pay manually</div>
     </div>
 
     <div id="gateway-box" style="display:none">
@@ -105,6 +118,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="js/supabase-config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/pwa.js"></script>
