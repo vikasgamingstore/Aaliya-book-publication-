@@ -1,6 +1,6 @@
 // ============================================================
 // Admin extras
-//  1) Payment Options: ON/OFF switches for Payment Gateway and UPI
+//  1) Payment Options: ON/OFF switches for Razorpay, Payment Gateway and UPI
 //  2) Payment Gateway Links: one link per project
 //  3) Popup Notice: "Delete Image" button
 // ============================================================
@@ -10,32 +10,36 @@
   // ---------- 1) Payment options (ON / OFF) ----------
   async function loadPayOptions() {
     const { data } = await supabaseClient.from("company_settings")
-      .select("payment_gateway_enabled, payment_upi_enabled").eq("id", 1).single();
+      .select("payment_gateway_enabled, payment_upi_enabled, razorpay_enabled").eq("id", 1).single();
     const g = document.getElementById("opt-gateway");
     const u = document.getElementById("opt-upi");
-    if (!g || !u || !data) return;
+    const r = document.getElementById("opt-razorpay");
+    if (!g || !u || !r || !data) return;
     g.checked = data.payment_gateway_enabled !== false;
     u.checked = data.payment_upi_enabled !== false;
+    r.checked = data.razorpay_enabled !== false;
   }
 
   async function savePayOption(which) {
     const g = document.getElementById("opt-gateway");
     const u = document.getElementById("opt-upi");
+    const r = document.getElementById("opt-razorpay");
     const msg = document.getElementById("opt-msg");
-    if (!g.checked && !u.checked) {            // at least one method must stay ON
-      (which === "gateway" ? g : u).checked = true;
+    if (!g.checked && !u.checked && !r.checked) {   // at least one method must stay ON
+      ({ gateway: g, upi: u, razorpay: r })[which].checked = true;
       msg.textContent = "At least one payment method must stay ON, otherwise customers cannot pay.";
       msg.className = "form-msg error";
       return;
     }
     const { error } = await supabaseClient.from("company_settings")
-      .update({ payment_gateway_enabled: g.checked, payment_upi_enabled: u.checked, updated_at: new Date().toISOString() })
+      .update({ payment_gateway_enabled: g.checked, payment_upi_enabled: u.checked, razorpay_enabled: r.checked, updated_at: new Date().toISOString() })
       .eq("id", 1);
     if (error) { msg.textContent = error.message; msg.className = "form-msg error"; return; }
-    const mode = g.checked && u.checked ? "Customers see BOTH Gateway and UPI."
-               : g.checked ? "Customers see ONLY Payment Gateway."
-               : "Customers see ONLY UPI.";
-    msg.textContent = "Saved. " + mode;
+    const on = [];
+    if (r.checked) on.push("Razorpay (auto-confirm)");
+    if (g.checked) on.push("Payment Gateway (Onetapay)");
+    if (u.checked) on.push("UPI");
+    msg.textContent = "Saved. Customers see: " + on.join(" + ") + ".";
     msg.className = "form-msg ok";
   }
 
@@ -112,11 +116,13 @@
       opts.className = "card";
       opts.innerHTML = `
         <h3>Payment Options (ON / OFF)</h3>
-        <p class="field-hint">Choose what customers see on the payment page. Keep both ON to show both, or switch one OFF to show only the other.</p>
-        <label class="perm-item"><input type="checkbox" id="opt-gateway" checked> Payment Gateway (Pay Now button)</label>
+        <p class="field-hint">Choose what customers see on the payment page. Keep any methods ON together, or switch the others OFF. At least one must stay ON.</p>
+        <label class="perm-item"><input type="checkbox" id="opt-razorpay" checked> Razorpay (Pay Now, payment is confirmed automatically)</label>
+        <label class="perm-item"><input type="checkbox" id="opt-gateway" checked> Payment Gateway - Onetapay (Pay Now button)</label>
         <label class="perm-item"><input type="checkbox" id="opt-upi" checked> UPI (QR code + Pay via UPI app)</label>
         <div id="opt-msg" class="form-msg"></div>`;
       tab.appendChild(opts);
+      document.getElementById("opt-razorpay").addEventListener("change", () => savePayOption("razorpay"));
       document.getElementById("opt-gateway").addEventListener("change", () => savePayOption("gateway"));
       document.getElementById("opt-upi").addEventListener("change", () => savePayOption("upi"));
       loadPayOptions();
