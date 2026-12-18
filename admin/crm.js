@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Customer Support CRM — Aaliya Book Publication
 // ============================================================
@@ -40,7 +47,7 @@ async function loadCrmStats() {
     { label: "Open Tickets", value: data.open_tickets },
     { label: "Total Tickets", value: data.total_tickets },
   ];
-  box.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join("");
+  box.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`).join("");
 }
 
 // ------------------------------------------------------------
@@ -94,12 +101,12 @@ function renderEnquiries() {
 
   tbody.innerHTML = list.map(en => `
     <tr>
-      <td>${en.enquiry_number || "—"}</td>
-      <td>${en.full_name}</td>
-      <td>${en.mobile}</td>
-      <td>${en.project_interest || "General"}</td>
+      <td>${escHtml(en.enquiry_number) || "—"}</td>
+      <td>${escHtml(en.full_name)}</td>
+      <td>${escHtml(en.mobile)}</td>
+      <td>${escHtml(en.project_interest || "General")}</td>
       <td>${cDate(en.created_at)}</td>
-      <td><span class="status-badge status-${en.status}">${ENQUIRY_STATUS_LABELS[en.status] || cTitle(en.status)}</span></td>
+      <td><span class="status-badge status-${escHtml(en.status)}">${ENQUIRY_STATUS_LABELS[en.status] || cTitle(en.status)}</span></td>
       <td><button class="btn btn-outline btn-sm" onclick="openEnquiryDetail('${en.id}')">Manage</button></td>
     </tr>`).join("");
 }
@@ -110,13 +117,13 @@ function openEnquiryDetail(id) {
   const box = document.getElementById("enquiry-detail-box");
 
   box.innerHTML = `
-    <h3>${en.enquiry_number} — ${en.full_name}</h3>
+    <h3>${escHtml(en.enquiry_number)} — ${escHtml(en.full_name)}</h3>
     <div class="info-grid" style="margin-bottom:16px">
-      <div><span>Mobile</span><strong>${en.mobile}</strong></div>
-      <div><span>Email</span><strong>${en.email || "—"}</strong></div>
-      <div><span>Interested Project</span><strong>${en.project_interest || "General"}</strong></div>
+      <div><span>Mobile</span><strong>${escHtml(en.mobile)}</strong></div>
+      <div><span>Email</span><strong>${escHtml(en.email || "—")}</strong></div>
+      <div><span>Interested Project</span><strong>${escHtml(en.project_interest || "General")}</strong></div>
       <div><span>Preferred Contact</span><strong>${cTitle(en.preferred_contact)}</strong></div>
-      <div><span>Message</span><strong>${en.message || "—"}</strong></div>
+      <div><span>Message</span><strong>${escHtml(en.message || "—")}</strong></div>
     </div>
 
     <div class="fieldset-title">Follow-up Management</div>
@@ -124,7 +131,7 @@ function openEnquiryDetail(id) {
       <div class="field">
         <label>Status</label>
         <select id="enq-status">
-          ${Object.entries(ENQUIRY_STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${en.status === k ? "selected" : ""}>${v}</option>`).join("")}
+          ${Object.entries(ENQUIRY_STATUS_LABELS).map(([k, v]) => `<option value="${escHtml(k)}" ${en.status === k ? "selected" : ""}>${v}</option>`).join("")}
         </select>
       </div>
       <div class="field">
@@ -133,10 +140,10 @@ function openEnquiryDetail(id) {
       </div>
     </div>
     <div class="form-grid">
-      <div class="field"><label>Follow-up Date</label><input type="date" id="enq-followup-date" value="${en.follow_up_date || ""}"></div>
-      <div class="field"><label>Reminder Time</label><input type="time" id="enq-followup-time" value="${en.follow_up_time || ""}"></div>
+      <div class="field"><label>Follow-up Date</label><input type="date" id="enq-followup-date" value="${escHtml(en.follow_up_date || "")}"></div>
+      <div class="field"><label>Reminder Time</label><input type="time" id="enq-followup-time" value="${escHtml(en.follow_up_time || "")}"></div>
     </div>
-    <div class="field"><label>Follow-up Notes</label><textarea id="enq-notes" rows="2">${en.follow_up_notes || ""}</textarea></div>
+    <div class="field"><label>Follow-up Notes</label><textarea id="enq-notes" rows="2">${escHtml(en.follow_up_notes || "")}</textarea></div>
 
     <div class="fieldset-title">Communication Log</div>
     <div id="enq-comm-log" style="margin-bottom:10px"></div>
@@ -156,7 +163,7 @@ function openEnquiryDetail(id) {
 
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-primary" onclick="saveEnquiryDetail('${en.id}')">Save Changes</button>
-      <a class="btn btn-outline" target="_blank" href="https://wa.me/${en.mobile.replace(/[^0-9]/g,"")}?text=${encodeURIComponent("Namaste " + en.full_name + ", Aaliya Book Publication se baat kar rahe hain.")}">WhatsApp</a>
+      <a class="btn btn-outline" target="_blank" href="https://wa.me/${escHtml(en.mobile.replace(/[^0-9]/g,""))}?text=${encodeURIComponent("Namaste " + en.full_name + ", Aaliya Book Publication se baat kar rahe hain.")}">WhatsApp</a>
     </div>
     <div id="enq-save-msg" class="form-msg"></div>`;
 
@@ -211,8 +218,8 @@ async function loadCommunicationLog(customerId, enquiryId) {
   box.innerHTML = data.map(l => `
     <div style="padding:8px 0;border-bottom:1px dotted var(--line);font-size:0.86rem">
       <span class="status-badge status-approved">${cTitle(l.channel)}</span>
-      <span style="color:var(--text-muted)"> · ${cDateTime(l.created_at)} · ${l.staff?.full_name || "Staff"}</span>
-      <p style="margin:4px 0 0">${l.notes}</p>
+      <span style="color:var(--text-muted)"> · ${cDateTime(l.created_at)} · ${escHtml(l.staff?.full_name || "Staff")}</span>
+      <p style="margin:4px 0 0">${escHtml(l.notes)}</p>
     </div>`).join("");
 }
 
@@ -250,11 +257,11 @@ function renderTicketsAdmin() {
 
   tbody.innerHTML = list.map(t => `
     <tr>
-      <td>${t.ticket_number}</td>
-      <td>${t.profiles?.full_name || "—"}<br><small>${t.profiles?.mobile || ""}</small></td>
+      <td>${escHtml(t.ticket_number)}</td>
+      <td>${escHtml(t.profiles?.full_name || "—")}<br><small>${escHtml(t.profiles?.mobile || "")}</small></td>
       <td>${TICKET_CATEGORY_LABELS_ADMIN[t.category] || cTitle(t.category)}</td>
-      <td>${t.subject}</td>
-      <td><span class="status-badge status-${t.status}">${cTitle(t.status)}</span></td>
+      <td>${escHtml(t.subject)}</td>
+      <td><span class="status-badge status-${escHtml(t.status)}">${cTitle(t.status)}</span></td>
       <td><button class="btn btn-outline btn-sm" onclick="openTicketDetail('${t.id}')">Manage</button></td>
     </tr>`).join("");
 }
@@ -265,14 +272,14 @@ async function openTicketDetail(id) {
   const box = document.getElementById("ticket-detail-box");
 
   box.innerHTML = `
-    <h3>${t.ticket_number} — ${t.subject}</h3>
+    <h3>${escHtml(t.ticket_number)} — ${escHtml(t.subject)}</h3>
     <div class="info-grid" style="margin-bottom:16px">
-      <div><span>Customer</span><strong>${t.profiles?.full_name || "—"}</strong></div>
-      <div><span>Mobile</span><strong>${t.profiles?.mobile || "—"}</strong></div>
+      <div><span>Customer</span><strong>${escHtml(t.profiles?.full_name || "—")}</strong></div>
+      <div><span>Mobile</span><strong>${escHtml(t.profiles?.mobile || "—")}</strong></div>
       <div><span>Category</span><strong>${TICKET_CATEGORY_LABELS_ADMIN[t.category] || cTitle(t.category)}</strong></div>
       <div><span>Created</span><strong>${cDateTime(t.created_at)}</strong></div>
     </div>
-    ${t.description ? `<p class="desc">${t.description}</p>` : ""}
+    ${t.description ? `<p class="desc">${escHtml(t.description)}</p>` : ""}
 
     <div class="form-grid">
       <div class="field">
@@ -326,7 +333,7 @@ async function loadTicketThreadAdmin(ticketId) {
     <div style="padding:6px 0;border-top:1px dotted var(--line);font-size:0.88rem">
       <span class="status-badge ${r.is_internal_note ? "status-rejected" : "status-approved"}">${r.is_internal_note ? "Internal Note" : (r.sender_type === "staff" ? "Staff Reply" : "Customer")}</span>
       <span style="color:var(--text-muted)"> · ${cDateTime(r.created_at)}</span>
-      <p style="margin:4px 0 0">${r.message}</p>
+      <p style="margin:4px 0 0">${escHtml(r.message)}</p>
     </div>`).join("");
 }
 
@@ -352,7 +359,7 @@ async function loadSegment(segment) {
 
   if (segment === "new_enquiries") {
     const { data } = await supabaseClient.from("enquiries").select("*").in("status", ["pending_followup", "contacted"]).order("created_at", { ascending: false });
-    tbody.innerHTML = (data || []).map(e => `<tr><td>${e.full_name}</td><td>${e.mobile}</td><td>${ENQUIRY_STATUS_LABELS[e.status]}</td></tr>`).join("") || `<tr><td colspan="3">No records.</td></tr>`;
+    tbody.innerHTML = (data || []).map(e => `<tr><td>${escHtml(e.full_name)}</td><td>${escHtml(e.mobile)}</td><td>${ENQUIRY_STATUS_LABELS[e.status]}</td></tr>`).join("") || `<tr><td colspan="3">No records.</td></tr>`;
     return;
   }
 
@@ -368,7 +375,7 @@ async function loadSegment(segment) {
   else if (segment === "pending_payments") filtered = (regs || []).filter(r => r.registration_payment_status !== "approved" || r.advance_status === "pending" || r.final_status === "pending");
 
   tbody.innerHTML = filtered.length
-    ? filtered.map(r => `<tr><td>${r.profiles?.full_name || "—"}</td><td>${r.profiles?.mobile || "—"}</td><td>${r.projects?.project_name || "—"} — ${cTitle(r.project_status)}</td></tr>`).join("")
+    ? filtered.map(r => `<tr><td>${escHtml(r.profiles?.full_name || "—")}</td><td>${escHtml(r.profiles?.mobile || "—")}</td><td>${escHtml(r.projects?.project_name) || "—"} — ${cTitle(r.project_status)}</td></tr>`).join("")
     : `<tr><td colspan="3">No records.</td></tr>`;
 }
 

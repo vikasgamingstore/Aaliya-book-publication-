@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Marketing Automation — banners, coupons, referrals,
 // rewards, campaigns, newsletter
@@ -32,7 +39,7 @@ async function loadMarketingStats() {
     { label: "Campaigns Sent", value: data.campaigns_sent },
     { label: "Active Banners", value: data.active_banners },
   ];
-  box.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join("");
+  box.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`).join("");
 }
 
 // ------------------------------------------------------------
@@ -46,8 +53,8 @@ async function loadBanners() {
 
   tbody.innerHTML = data.map(b => `
     <tr>
-      <td>${b.image_url ? `<img src="${b.image_url}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px">` : ""}${b.title}</td>
-      <td>${b.discount_text ? b.discount_text + " OFF" : (b.badge_text || "—")}</td>
+      <td>${b.image_url ? `<img src="${escHtml(b.image_url)}" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:8px">` : ""}${escHtml(b.title)}</td>
+      <td>${b.discount_text ? b.discount_text + " OFF" : (escHtml(b.badge_text) || "—")}</td>
       <td>${mDate(b.start_date)} → ${mDate(b.end_date)}</td>
       <td>${b.is_active ? "Active" : "Hidden"}</td>
       <td>
@@ -100,7 +107,7 @@ async function loadCoupons() {
 
   tbody.innerHTML = data.map(c => `
     <tr>
-      <td><strong>${c.code}</strong>${c.description ? `<br><small>${c.description}</small>` : ""}</td>
+      <td><strong>${escHtml(c.code)}</strong>${c.description ? `<br><small>${escHtml(c.description)}</small>` : ""}</td>
       <td>${c.discount_type === "percent" ? c.discount_value + "%" : mMoney(c.discount_value)}</td>
       <td>${mMoney(c.min_amount)}</td>
       <td>${c.used_count}${c.usage_limit ? " / " + c.usage_limit : ""}</td>
@@ -164,10 +171,10 @@ function renderReferrals() {
 
   tbody.innerHTML = list.map(r => `
     <tr>
-      <td>${r.referrer?.full_name || "—"}<br><small>${r.referrer?.mobile || ""}</small></td>
-      <td>${r.referred?.full_name || "—"}<br><small>${r.referred?.mobile || ""}</small></td>
+      <td>${escHtml(r.referrer?.full_name || "—")}<br><small>${escHtml(r.referrer?.mobile || "")}</small></td>
+      <td>${escHtml(r.referred?.full_name || "—")}<br><small>${escHtml(r.referred?.mobile || "")}</small></td>
       <td>${mDate(r.created_at)}</td>
-      <td><span class="status-badge status-${r.status}">${mTitle(r.status)}</span></td>
+      <td><span class="status-badge status-${escHtml(r.status)}">${mTitle(r.status)}</span></td>
       <td>${Number(r.reward_amount) > 0 ? mMoney(r.reward_amount) : "—"}</td>
       <td>
         ${r.status !== "rewarded" ? `<button class="btn btn-outline btn-sm" onclick="rewardReferral('${r.id}')">Reward</button>` : ""}
@@ -202,7 +209,7 @@ async function loadRewardCustomerOptions() {
   if (!select) return;
   const { data } = await supabaseClient.from("profiles").select("id, full_name, customer_id").eq("is_admin", false);
   select.innerHTML = (data || []).map(c =>
-    `<option value="${c.id}">${c.full_name || "Customer"} (${c.customer_id || "—"})</option>`
+    `<option value="${escHtml(c.id)}">${escHtml(c.full_name || "Customer")} (${c.customer_id || "—"})</option>`
   ).join("");
 }
 
@@ -234,9 +241,9 @@ async function loadCampaigns() {
 
   tbody.innerHTML = data.map(c => `
     <tr>
-      <td><strong>${c.name}</strong>${c.subject ? `<br><small>${c.subject}</small>` : ""}</td>
+      <td><strong>${escHtml(c.name)}</strong>${c.subject ? `<br><small>${escHtml(c.subject)}</small>` : ""}</td>
       <td>${mTitle(c.target_group)}</td>
-      <td><span class="status-badge status-${c.status}">${mTitle(c.status)}</span></td>
+      <td><span class="status-badge status-${escHtml(c.status)}">${mTitle(c.status)}</span></td>
       <td>${c.recipients_count || 0}</td>
       <td>
         ${c.status !== "sent" ? `<button class="btn btn-outline btn-sm" onclick="sendCampaign('${c.id}')">Send Now</button>` : ""}
@@ -294,8 +301,8 @@ async function loadSubscribers() {
 
   tbody.innerHTML = subscribersCache.map(s => `
     <tr>
-      <td>${s.email}</td>
-      <td>${s.name || "—"}</td>
+      <td>${escHtml(s.email)}</td>
+      <td>${escHtml(s.name || "—")}</td>
       <td>${mDate(s.created_at)}</td>
       <td>${s.is_active ? "Active" : "Unsubscribed"}</td>
     </tr>`).join("");
@@ -304,7 +311,7 @@ async function loadSubscribers() {
 function exportSubscribers() {
   if (subscribersCache.length === 0) { alert("There are no subscribers."); return; }
   const csv = ["Email,Name,Subscribed On,Status",
-    ...subscribersCache.map(s => `"${s.email}","${s.name || ""}","${mDate(s.created_at)}","${s.is_active ? "Active" : "Unsubscribed"}"`)
+    ...subscribersCache.map(s => `"${escHtml(s.email)}","${escHtml(s.name || "")}","${mDate(s.created_at)}","${s.is_active ? "Active" : "Unsubscribed"}"`)
   ].join("\n");
 
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

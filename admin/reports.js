@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Reports & Analytics — Aaliya Book Publication admin panel
 // ============================================================
@@ -131,7 +138,7 @@ function renderBusinessStats(regs, customers) {
   ];
 
   document.getElementById("report-stats").innerHTML = stats.map(s =>
-    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`
+    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`
   ).join("");
 }
 
@@ -174,9 +181,9 @@ function barChart(containerId, months, values, color, formatter) {
     const y = H - pad - h;
     return `
       <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(h, 1)}" rx="3" fill="${color}">
-        <title>${m.label}: ${formatter(values[i])}</title>
+        <title>${escHtml(m.label)}: ${formatter(values[i])}</title>
       </rect>
-      <text x="${x + barW / 2}" y="${H - pad + 13}" text-anchor="middle" font-size="9" fill="${COLORS.muted}" font-family="monospace">${m.label}</text>
+      <text x="${x + barW / 2}" y="${H - pad + 13}" text-anchor="middle" font-size="9" fill="${COLORS.muted}" font-family="monospace">${escHtml(m.label)}</text>
       ${values[i] > 0 ? `<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="8.5" fill="${COLORS.muted}" font-family="monospace">${formatter(values[i])}</text>` : ""}`;
   }).join("");
 
@@ -199,7 +206,7 @@ function breakdownChart(containerId, items) {
   container.innerHTML = items.filter(i => i.value > 0).map(i => `
     <div class="bar-row">
       <div class="bar-row-top">
-        <span>${i.label}</span>
+        <span>${escHtml(i.label)}</span>
         <strong>${i.value} <span style="color:var(--text-muted);font-weight:400">(${Math.round(i.value / total * 100)}%)</span></strong>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${i.value / total * 100}%;background:${i.color}"></div></div>
@@ -264,7 +271,7 @@ function renderCustomerReport(customers) {
   reportTables.customers = rows;
 
   document.getElementById("report-customers-body").innerHTML = rows.length
-    ? rows.map(r => `<tr><td>${r["Customer ID"]}</td><td>${r.Name}</td><td>${r.Mobile}</td><td>${r["Registered On"]}</td><td>${r.Projects}</td><td>${r.Status}</td></tr>`).join("")
+    ? rows.map(r => `<tr><td>${escHtml(r["Customer ID"])}</td><td>${escHtml(r.Name)}</td><td>${escHtml(r.Mobile)}</td><td>${escHtml(r["Registered On"])}</td><td>${escHtml(r.Projects)}</td><td>${escHtml(r.Status)}</td></tr>`).join("")
     : `<tr><td colspan="6">No customers in this period.</td></tr>`;
 }
 
@@ -281,12 +288,12 @@ function renderProjectReport(regs) {
 
   document.getElementById("report-projects-body").innerHTML = rows.length
     ? regs.map(r => `<tr>
-        <td>${r.projects?.project_name || "—"}</td>
-        <td>${r.profiles?.full_name || "—"}</td>
+        <td>${escHtml(r.projects?.project_name) || "—"}</td>
+        <td>${escHtml(r.profiles?.full_name || "—")}</td>
         <td>${rDate(r.project_started_at)}</td>
         <td>${rDate(r.deadline)}</td>
         <td>${r.progress_percent || 0}%</td>
-        <td><span class="status-badge status-${r.project_status}">${titleCase(r.project_status)}</span></td>
+        <td><span class="status-badge status-${escHtml(r.project_status)}">${titleCase(r.project_status)}</span></td>
       </tr>`).join("")
     : `<tr><td colspan="6">No projects in this period.</td></tr>`;
 }
@@ -321,9 +328,9 @@ function renderPaymentReport(regs) {
 
   document.getElementById("report-payments-body").innerHTML = rows.length
     ? rows.map(r => `<tr>
-        <td>${r.Date}</td><td>${r.Customer}</td><td>${r.Project}</td><td>${r.Type}</td>
+        <td>${escHtml(r.Date)}</td><td>${escHtml(r.Customer)}</td><td>${escHtml(r.Project)}</td><td>${escHtml(r.Type)}</td>
         <td>${rMoney(r.Amount)}</td>
-        <td><span class="status-badge status-${r.Status.toLowerCase().replace(/ /g, "_")}">${r.Status}</span></td>
+        <td><span class="status-badge status-${escHtml(r.Status.toLowerCase().replace(/ /g, "_"))}">${escHtml(r.Status)}</span></td>
       </tr>`).join("")
     : `<tr><td colspan="6">No payment records in this period.</td></tr>`;
 }
@@ -341,11 +348,11 @@ function renderCourierReport(regs) {
 
   document.getElementById("report-courier-body").innerHTML = rows.length
     ? shipped.map(r => `<tr>
-        <td>${r.profiles?.full_name || "—"}</td>
-        <td>${r.courier_out_tracking || "—"}</td>
+        <td>${escHtml(r.profiles?.full_name || "—")}</td>
+        <td>${escHtml(r.courier_out_tracking || "—")}</td>
         <td>${rDate(r.dispatch_date)}</td>
-        <td><span class="status-badge status-${r.courier_out_status}">${titleCase(r.courier_out_status)}</span></td>
-        <td><span class="status-badge status-${r.pickup_status}">${titleCase(r.pickup_status)}</span></td>
+        <td><span class="status-badge status-${escHtml(r.courier_out_status)}">${titleCase(r.courier_out_status)}</span></td>
+        <td><span class="status-badge status-${escHtml(r.pickup_status)}">${titleCase(r.pickup_status)}</span></td>
       </tr>`).join("")
     : `<tr><td colspan="5">No parcels dispatched in this period.</td></tr>`;
 }
@@ -372,11 +379,11 @@ function renderQualityReport(regs) {
 
   document.getElementById("report-quality-body").innerHTML = rows.length
     ? checked.map(r => `<tr>
-        <td>${r.profiles?.full_name || "—"}</td>
-        <td>${r.projects?.project_name || "—"}</td>
+        <td>${escHtml(r.profiles?.full_name || "—")}</td>
+        <td>${escHtml(r.projects?.project_name) || "—"}</td>
         <td>${r.pages_completed ?? "—"}</td>
-        <td>${r.handwriting_quality || "—"}</td>
-        <td><span class="status-badge status-${r.quality_status}">${titleCase(r.quality_status)}</span></td>
+        <td>${escHtml(r.handwriting_quality) || "—"}</td>
+        <td><span class="status-badge status-${escHtml(r.quality_status)}">${titleCase(r.quality_status)}</span></td>
       </tr>`).join("")
     : `<tr><td colspan="5">No quality checks in this period.</td></tr>`;
 }
@@ -403,7 +410,7 @@ function exportReport(reportName, format) {
     const table = `
       <table border="1">
         <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-        <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${r[h] ?? ""}</td>`).join("")}</tr>`).join("")}</tbody>
+        <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${escHtml(r[h]) ?? ""}</td>`).join("")}</tr>`).join("")}</tbody>
       </table>`;
     const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head>
       <body><h3>${title}</h3>${table}</body></html>`;
@@ -427,7 +434,7 @@ function exportReport(reportName, format) {
         <p class="meta">Generated ${new Date().toLocaleString("en-IN")} · ${rows.length} records</p>
         <table>
           <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-          <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${r[h] ?? ""}</td>`).join("")}</tr>`).join("")}</tbody>
+          <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${escHtml(r[h]) ?? ""}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
         <script>window.onload = () => window.print();<\/script>
       </body></html>`);

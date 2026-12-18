@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Admin panel — full management system
 // ============================================================
@@ -48,7 +55,7 @@ async function handleAdminPasswordReset() {
   const msg = document.getElementById("reset-msg");
   const redirectTo2 = new URL("reset-password.html", window.location.origin + window.location.pathname.replace(/admin\/.*$/, "")).href;
   const { error } = await supabaseClient.auth.resetPasswordForEmail(session.user.email, { redirectTo: redirectTo2 });
-  msg.textContent = error ? error.message : `Reset link ${session.user.email} par bhej diya.`;
+  msg.textContent = error ? error.message : `Reset link sent to ${session.user.email}.`;
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
@@ -166,7 +173,7 @@ async function loadOverviewStats() {
     { label: "Total Revenue", value: "₹" + revenue.toLocaleString("en-IN") },
   ];
 
-  grid.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join("");
+  grid.innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`).join("");
 }
 
 // ---------- Settings (profile + payment + bank + contact) ----------
@@ -309,8 +316,8 @@ async function loadProjectsTable() {
   if (!projects || projects.length === 0) { tbody.innerHTML = `<tr><td colspan="7">No projects created yet.</td></tr>`; return; }
   tbody.innerHTML = projects.map(p => `
     <tr>
-      <td>${p.image_url ? `<img src="${p.image_url}" style="width:44px;height:44px;object-fit:cover;border-radius:4px">` : "—"}</td>
-      <td>${p.project_name}</td>
+      <td>${p.image_url ? `<img src="${escHtml(p.image_url)}" style="width:44px;height:44px;object-fit:cover;border-radius:4px">` : "—"}</td>
+      <td>${escHtml(p.project_name)}</td>
       <td>${p.num_pages}</td>
       <td>${p.duration_days}d</td>
       <td>₹${p.registration_fee}</td>
@@ -376,10 +383,10 @@ function renderRegistrationsTable(regs) {
   if (!regs || regs.length === 0) { tbody.innerHTML = `<tr><td colspan="6">No registrations matched.</td></tr>`; return; }
   tbody.innerHTML = regs.map(r => `
     <tr>
-      <td><strong>${r.profiles?.full_name || "—"}</strong><br><small>${r.profiles?.mobile || ""}</small><br><small>${r.registration_number || "No ID yet"}</small></td>
-      <td>${r.projects?.project_name || "—"}</td>
-      <td><span class="status-badge status-${r.status}">${r.status}</span></td>
-      <td><span class="status-badge status-${r.project_status}">${r.project_status.replace(/_/g," ")}</span></td>
+      <td><strong>${escHtml(r.profiles?.full_name || "—")}</strong><br><small>${escHtml(r.profiles?.mobile || "")}</small><br><small>${escHtml(r.registration_number) || "No ID yet"}</small></td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
+      <td><span class="status-badge status-${escHtml(r.status)}">${escHtml(r.status)}</span></td>
+      <td><span class="status-badge status-${escHtml(r.project_status)}">${escHtml(r.project_status.replace(/_/g," "))}</span></td>
       <td>${r.deadline || "—"}</td>
       <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
     </tr>`).join("");
@@ -407,16 +414,16 @@ async function openRegDetail(id) {
   const box = document.getElementById("reg-detail-box");
 
   box.innerHTML = `
-    <h3>${cust.full_name || "—"} — ${proj.project_name || ""}</h3>
+    <h3>${escHtml(cust.full_name || "—")} — ${escHtml(proj.project_name) || ""}</h3>
     <div class="info-grid" style="margin-bottom:16px">
-      <div><span>Mobile</span><strong>${cust.mobile || "—"}</strong></div>
-      <div><span>Address</span><strong>${cust.address || "—"}</strong></div>
-      <div><span>Courier Address</span><strong>${cust.courier_address || "—"}</strong></div>
+      <div><span>Mobile</span><strong>${escHtml(cust.mobile || "—")}</strong></div>
+      <div><span>Address</span><strong>${escHtml(cust.address || "—")}</strong></div>
+      <div><span>Courier Address</span><strong>${escHtml(cust.courier_address || "—")}</strong></div>
       <div><span>Salary Payment Details</span><strong>${payoutSummaryHtml(cust)}</strong></div>
-      <div><span>Registration UTR</span><strong>${r.registration_utr || "—"}</strong></div>
+      <div><span>Registration UTR</span><strong>${escHtml(r.registration_utr || "—")}</strong></div>
     </div>
     <div style="margin:-6px 0 16px">
-      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${r.customer_id}', '${(cust.full_name || '').replace(/'/g, '')}')">कस्टमर का पासवर्ड रीसेट करें</button>
+      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${r.customer_id}', '${escHtml((cust.full_name || '').replace(/'/g, ''))}')">कस्टमर का पासवर्ड रीसेट करें</button>
     </div>
 
     <div class="fieldset-title">1. Registration Approval</div>
@@ -432,10 +439,10 @@ async function openRegDetail(id) {
     <div class="fieldset-title">2. Registration Fee Payment Verification</div>
     <div class="info-grid" style="margin-bottom:10px">
       <div><span>Expected Amount</span><strong style="font-size:1.1rem;color:var(--green-ok)">₹${proj.registration_fee ?? "—"}</strong></div>
-      <div><span>UTR / Reference</span><strong>${r.registration_utr || "—"}</strong></div>
+      <div><span>UTR / Reference</span><strong>${escHtml(r.registration_utr || "—")}</strong></div>
     </div>
     <p class="field-hint">The screenshot must show <strong>₹${proj.registration_fee ?? "—"}</strong> exactly. If it is more or less, reject it and add a remark.</p>
-    ${r.payment_screenshot_url ? `<p><a href="#" onclick="openSecureFile(event, '${r.payment_screenshot_url}')">View Payment Screenshot</a></p>` : `<p class="field-hint">The customer has not uploaded a screenshot yet.</p>`}
+    ${r.payment_screenshot_url ? `<p><a href="#" onclick="openSecureFile(event, '${escHtml(r.payment_screenshot_url)}')">View Payment Screenshot</a></p>` : `<p class="field-hint">The customer has not uploaded a screenshot yet.</p>`}
     <div class="form-grid">
       <div class="field">
         <select id="f-payment-status">
@@ -445,7 +452,7 @@ async function openRegDetail(id) {
           <option value="rejected" ${r.registration_payment_status==='rejected'?'selected':''}>Rejected</option>
         </select>
       </div>
-      <div class="field"><input type="text" id="f-payment-remarks" placeholder="Remarks (agar reject kiya)" value="${r.payment_remarks || ''}"></div>
+      <div class="field"><input type="text" id="f-payment-remarks" placeholder="Remarks (agar reject kiya)" value="${escHtml(r.payment_remarks || '')}"></div>
     </div>
 
     <div class="fieldset-title">3. Advance Payment (50%)</div>
@@ -457,17 +464,17 @@ async function openRegDetail(id) {
     </div>
 
     <div class="fieldset-title">4. Deadline</div>
-    <div class="field"><input type="date" id="f-deadline" value="${r.deadline || ''}"></div>
+    <div class="field"><input type="date" id="f-deadline" value="${escHtml(r.deadline || '')}"></div>
 
     <div class="fieldset-title">5. Parcel Preparation &amp; Outbound Courier</div>
-    <div class="field"><label>Parcel Items (comma-separated)</label><input type="text" id="f-parcel-items" placeholder="Novel Books, A4 Sheets, Writing Pens, Project Instructions" value="${r.parcel_items || ''}"></div>
+    <div class="field"><label>Parcel Items (comma-separated)</label><input type="text" id="f-parcel-items" placeholder="Novel Books, A4 Sheets, Writing Pens, Project Instructions" value="${escHtml(r.parcel_items || '')}"></div>
     <div class="form-grid">
-      <div class="field"><label>Courier Company</label><input type="text" id="f-courier-company" value="${r.courier_company_name || ''}"></div>
-      <div class="field"><label>Courier Contact</label><input type="text" id="f-courier-contact" value="${r.courier_contact || ''}"></div>
+      <div class="field"><label>Courier Company</label><input type="text" id="f-courier-company" value="${escHtml(r.courier_company_name || '')}"></div>
+      <div class="field"><label>Courier Contact</label><input type="text" id="f-courier-contact" value="${escHtml(r.courier_contact || '')}"></div>
     </div>
     <div class="form-grid">
-      <div class="field"><label>Dispatch Date</label><input type="date" id="f-dispatch-date" value="${r.dispatch_date || ''}"></div>
-      <div class="field"><label>Expected Delivery Date</label><input type="date" id="f-expected-delivery" value="${r.expected_delivery_date || ''}"></div>
+      <div class="field"><label>Dispatch Date</label><input type="date" id="f-dispatch-date" value="${escHtml(r.dispatch_date || '')}"></div>
+      <div class="field"><label>Expected Delivery Date</label><input type="date" id="f-expected-delivery" value="${escHtml(r.expected_delivery_date || '')}"></div>
     </div>
     <div class="form-grid">
       <div class="field">
@@ -482,7 +489,7 @@ async function openRegDetail(id) {
           <option value="delivered" ${r.courier_out_status==='delivered'?'selected':''}>Delivered</option>
         </select>
       </div>
-      <div class="field"><input type="text" id="f-courier-out-track" placeholder="Tracking number" value="${r.courier_out_tracking || ''}"></div>
+      <div class="field"><input type="text" id="f-courier-out-track" placeholder="Tracking number" value="${escHtml(r.courier_out_tracking || '')}"></div>
     </div>
     <p class="field-hint">${r.delivery_confirmed_by_customer ? `Customer ne delivery confirm kar di (${r.delivery_confirmed_at ? new Date(r.delivery_confirmed_at).toLocaleDateString('en-IN') : ''}) — project auto-started.` : "The customer has not confirmed delivery yet."}</p>
 
@@ -513,16 +520,16 @@ async function openRegDetail(id) {
           <option value="received_at_company" ${r.pickup_status==='received_at_company'?'selected':''}>Received at Company</option>
         </select>
       </div>
-      <div class="field"><input type="text" id="f-pickup-track" placeholder="Return tracking number" value="${r.pickup_tracking || ''}"></div>
+      <div class="field"><input type="text" id="f-pickup-track" placeholder="Return tracking number" value="${escHtml(r.pickup_tracking || '')}"></div>
     </div>
     <div class="form-grid">
-      <div class="field"><label>Return Courier Name</label><input type="text" id="f-return-courier" value="${r.return_courier_name || ''}"></div>
-      <div class="field"><label>Received Date</label><input type="date" id="f-return-received-date" value="${r.return_received_date || ''}"></div>
+      <div class="field"><label>Return Courier Name</label><input type="text" id="f-return-courier" value="${escHtml(r.return_courier_name || '')}"></div>
+      <div class="field"><label>Received Date</label><input type="date" id="f-return-received-date" value="${escHtml(r.return_received_date || '')}"></div>
     </div>
 
     <div class="fieldset-title">8. Quality Check</div>
     <div class="form-grid">
-      <div class="field"><label>Pages Completed</label><input type="number" id="f-pages-completed" value="${r.pages_completed ?? ''}"></div>
+      <div class="field"><label>Pages Completed</label><input type="number" id="f-pages-completed" value="${escHtml(r.pages_completed ?? '')}"></div>
       <div class="field">
         <label>Handwriting Quality</label>
         <select id="f-handwriting-quality">
@@ -551,7 +558,7 @@ async function openRegDetail(id) {
         </select>
       </div>
     </div>
-    <div class="field"><label>Missing Pages (if any)</label><input type="text" id="f-missing-pages" value="${r.missing_pages || ''}"></div>
+    <div class="field"><label>Missing Pages (if any)</label><input type="text" id="f-missing-pages" value="${escHtml(r.missing_pages || '')}"></div>
     <div class="field">
       <label>Quality Status</label>
       <select id="f-quality">
@@ -561,8 +568,8 @@ async function openRegDetail(id) {
         <option value="rejected" ${r.quality_status==='rejected'?'selected':''}>Rejected</option>
       </select>
     </div>
-    <div class="field"><label>Correction Message / Required Updates (shown to customer)</label><textarea id="f-correction-message" rows="2">${r.correction_message || ''}</textarea></div>
-    <div class="field"><label>Internal Note</label><input type="text" id="f-quality-note" placeholder="Internal note" value="${r.quality_note || ''}"></div>
+    <div class="field"><label>Correction Message / Required Updates (shown to customer)</label><textarea id="f-correction-message" rows="2">${escHtml(r.correction_message || '')}</textarea></div>
+    <div class="field"><label>Internal Note</label><input type="text" id="f-quality-note" placeholder="Internal note" value="${escHtml(r.quality_note || '')}"></div>
 
     <div class="fieldset-title">9. Final Payment (50%) — release after Quality Approved</div>
     <div class="field">
@@ -636,12 +643,12 @@ async function loadCourierTab() {
   const outgoing = all.filter(r => r.courier_out_status !== "delivered" && r.courier_out_status !== "not_prepared");
   document.getElementById("courier-outgoing-body").innerHTML = outgoing.length ? outgoing.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
-      <td>${r.parcel_items || "—"}</td>
-      <td>${r.courier_company_name || "—"}</td>
-      <td>${r.courier_out_tracking || "—"}</td>
-      <td><span class="status-badge status-${r.courier_out_status}">${r.courier_out_status.replace(/_/g," ")}</span></td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
+      <td>${escHtml(r.parcel_items || "—")}</td>
+      <td>${escHtml(r.courier_company_name || "—")}</td>
+      <td>${escHtml(r.courier_out_tracking || "—")}</td>
+      <td><span class="status-badge status-${escHtml(r.courier_out_status)}">${escHtml(r.courier_out_status.replace(/_/g," "))}</span></td>
       <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
     </tr>`).join("") : `<tr><td colspan="7">No outgoing parcels.</td></tr>`;
 
@@ -649,8 +656,8 @@ async function loadCourierTab() {
   const delivered = all.filter(r => r.courier_out_status === "delivered");
   document.getElementById("courier-delivered-body").innerHTML = delivered.length ? delivered.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
       <td>${r.delivery_confirmed_at ? new Date(r.delivery_confirmed_at).toLocaleDateString("en-IN") : "—"}</td>
       <td>${r.delivery_confirmed_by_customer ? "Yes" : "Awaiting confirmation"}</td>
     </tr>`).join("") : `<tr><td colspan="4">No delivered parcels.</td></tr>`;
@@ -659,10 +666,10 @@ async function loadCourierTab() {
   const pickups = all.filter(r => !["not_requested", "received_at_company"].includes(r.pickup_status));
   document.getElementById("courier-pickup-body").innerHTML = pickups.length ? pickups.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
-      <td><span class="status-badge status-${r.pickup_status}">${r.pickup_status.replace(/_/g," ")}</span></td>
-      <td>${r.pickup_tracking || "—"}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
+      <td><span class="status-badge status-${escHtml(r.pickup_status)}">${escHtml(r.pickup_status.replace(/_/g," "))}</span></td>
+      <td>${escHtml(r.pickup_tracking || "—")}</td>
       <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
     </tr>`).join("") : `<tr><td colspan="5">No active pickup requests.</td></tr>`;
 
@@ -670,9 +677,9 @@ async function loadCourierTab() {
   const returned = all.filter(r => r.pickup_status === "received_at_company");
   document.getElementById("courier-returned-body").innerHTML = returned.length ? returned.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
-      <td>${r.return_courier_name || "—"}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
+      <td>${escHtml(r.return_courier_name || "—")}</td>
       <td>${r.return_received_date ? new Date(r.return_received_date).toLocaleDateString("en-IN") : "—"}</td>
     </tr>`).join("") : `<tr><td colspan="4">No projects returned yet.</td></tr>`;
 }
@@ -702,7 +709,7 @@ async function loadPaymentStats() {
     { label: "Pending Verification", value: pending },
     { label: "Approved Payments", value: approved },
   ];
-  document.getElementById("payment-stats-grid").innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join("");
+  document.getElementById("payment-stats-grid").innerHTML = stats.map(s => `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`).join("");
 }
 
 async function loadPaymentQueue() {
@@ -716,12 +723,12 @@ async function loadPaymentQueue() {
   if (!regs || regs.length === 0) { tbody.innerHTML = `<tr><td colspan="7">No payments pending verification.</td></tr>`; return; }
   tbody.innerHTML = regs.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
       <td><strong>₹${r.projects?.registration_fee || 0}</strong><br><small style="color:var(--text-muted)">expected</small></td>
-      <td>${r.registration_utr || "—"}</td>
-      <td>${r.payment_screenshot_url ? `<a href="#" onclick="openSecureFile(event, '${r.payment_screenshot_url}')">देखें</a>` : "—"}</td>
-      <td><span class="status-badge status-${r.registration_payment_status}">${r.registration_payment_status.replace(/_/g," ")}</span></td>
+      <td>${escHtml(r.registration_utr || "—")}</td>
+      <td>${r.payment_screenshot_url ? `<a href="#" onclick="openSecureFile(event, '${escHtml(r.payment_screenshot_url)}')">देखें</a>` : "—"}</td>
+      <td><span class="status-badge status-${escHtml(r.registration_payment_status)}">${escHtml(r.registration_payment_status.replace(/_/g," "))}</span></td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="quickPaymentAction('${r.id}','approved')">Approve</button>
         <button class="btn btn-outline btn-sm" onclick="quickPaymentAction('${r.id}','rejected')">Reject</button>
@@ -774,11 +781,11 @@ async function loadCustomerPaymentHistory() {
   if (!regs || regs.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No data.</td></tr>`; return; }
   tbody.innerHTML = regs.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
-      <td><span class="status-badge status-${r.registration_payment_status || 'pending'}">${(r.registration_payment_status || 'pending').replace(/_/g," ")}</span></td>
-      <td><span class="status-badge status-${r.advance_status}">${r.advance_status}</span></td>
-      <td><span class="status-badge status-${r.final_status}">${r.final_status}</span></td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
+      <td><span class="status-badge status-${escHtml(r.registration_payment_status) || 'pending'}">${escHtml((r.registration_payment_status || 'pending').replace(/_/g," "))}</span></td>
+      <td><span class="status-badge status-${escHtml(r.advance_status)}">${escHtml(r.advance_status)}</span></td>
+      <td><span class="status-badge status-${escHtml(r.final_status)}">${escHtml(r.final_status)}</span></td>
     </tr>`).join("");
 }
 
@@ -793,12 +800,12 @@ async function loadProjectHistory() {
   if (!regs || regs.length === 0) { tbody.innerHTML = `<tr><td colspan="6">No projects completed yet.</td></tr>`; return; }
   tbody.innerHTML = regs.map(r => `
     <tr>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${r.projects?.project_name || "—"}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(r.projects?.project_name) || "—"}</td>
       <td>${r.pages_completed ?? "—"}</td>
-      <td>${r.handwriting_quality || "—"}</td>
-      <td><span class="status-badge status-${r.quality_status}">${(r.quality_status || "").replace(/_/g," ")}</span></td>
-      <td><span class="status-badge status-${r.final_status}">${r.final_status}</span></td>
+      <td>${escHtml(r.handwriting_quality) || "—"}</td>
+      <td><span class="status-badge status-${escHtml(r.quality_status)}">${escHtml((r.quality_status || "").replace(/_/g," "))}</span></td>
+      <td><span class="status-badge status-${escHtml(r.final_status)}">${escHtml(r.final_status)}</span></td>
     </tr>`).join("");
 }
 
@@ -820,14 +827,14 @@ function renderCustomersTable(list) {
   if (!list || list.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No customers found.</td></tr>`; return; }
   tbody.innerHTML = list.map(c => `
     <tr>
-      <td>${c.full_name || "—"}<br><small>${c.customer_id || ""}</small></td>
-      <td>${c.mobile || "—"}</td>
-      <td>${(c.address || "—").slice(0, 40)}</td>
+      <td>${escHtml(c.full_name || "—")}<br><small>${c.customer_id || ""}</small></td>
+      <td>${escHtml(c.mobile || "—")}</td>
+      <td>${escHtml((c.address || "—").slice(0, 40))}</td>
       <td>${c.reg_count} <button class="btn btn-outline btn-sm" onclick="viewCustomer('${c.id}')" style="margin-left:8px">देखें</button></td>
       <td>
         <span class="status-badge ${c.is_blocked ? 'status-rejected' : 'status-approved'}">${c.is_blocked ? "ब्लॉक" : "एक्टिव"}</span>
         <button class="btn btn-outline btn-sm" onclick="toggleBlockCustomer('${c.id}', ${!c.is_blocked})" style="margin-left:6px">${c.is_blocked ? "अनब्लॉक" : "ब्लॉक"}</button>
-        <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${(c.full_name || '').replace(/'/g, '')}')" style="margin-left:6px">पासवर्ड रीसेट</button>
+        <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${escHtml((c.full_name || '').replace(/'/g, ''))}')" style="margin-left:6px">पासवर्ड रीसेट</button>
       </td>
     </tr>`).join("");
 }
@@ -854,11 +861,11 @@ async function viewCustomer(id) {
   const { data: regs } = await supabaseClient.from("registrations").select("*, projects(project_name)").eq("customer_id", id);
   const box = document.getElementById("customer-detail-box");
   box.innerHTML = `
-    <h3>${c.full_name || "—"}</h3>
+    <h3>${escHtml(c.full_name || "—")}</h3>
     <div class="info-grid" style="margin-bottom:16px">
-      <div><span>Mobile</span><strong>${c.mobile || "—"}</strong></div>
-      <div><span>Address</span><strong>${c.address || "—"}</strong></div>
-      <div><span>Courier Address</span><strong>${c.courier_address || "—"}</strong></div>
+      <div><span>Mobile</span><strong>${escHtml(c.mobile || "—")}</strong></div>
+      <div><span>Address</span><strong>${escHtml(c.address || "—")}</strong></div>
+      <div><span>Courier Address</span><strong>${escHtml(c.courier_address || "—")}</strong></div>
       <div><span>Salary Payment Details</span><strong>${payoutSummaryHtml(c)}</strong></div>
     </div>
     <div class="fieldset-title">Registrations</div>
@@ -866,7 +873,7 @@ async function viewCustomer(id) {
       <table class="data-table">
         <thead><tr><th>Project</th><th>Registration ID</th><th>Status</th></tr></thead>
         <tbody>
-          ${(regs || []).map(r => `<tr><td>${r.projects?.project_name || "—"}</td><td>${r.registration_number || "—"}</td><td><span class="status-badge status-${r.project_status}">${r.project_status.replace(/_/g," ")}</span></td></tr>`).join("") || '<tr><td colspan="3">No registrations</td></tr>'}
+          ${(regs || []).map(r => `<tr><td>${escHtml(r.projects?.project_name) || "—"}</td><td>${escHtml(r.registration_number) || "—"}</td><td><span class="status-badge status-${escHtml(r.project_status)}">${escHtml(r.project_status.replace(/_/g," "))}</span></td></tr>`).join("") || '<tr><td colspan="3">No registrations</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -899,9 +906,9 @@ async function loadActivityLog() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="4">No activity recorded yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(l => `
     <tr>
-      <td>${l.profiles?.full_name || "—"}</td>
-      <td>${l.action}</td>
-      <td>${l.details || "—"}</td>
+      <td>${escHtml(l.profiles?.full_name || "—")}</td>
+      <td>${escHtml(l.action)}</td>
+      <td>${escHtml(l.details || "—")}</td>
       <td>${new Date(l.created_at).toLocaleString("en-IN")}</td>
     </tr>`).join("");
 }
@@ -940,8 +947,8 @@ async function loadTestimonialsTable() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No reviews added yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(t => `
     <tr>
-      <td>${t.customer_name}<br><small>${t.location || ""}</small></td>
-      <td>${(t.review || "").slice(0, 70)}${(t.review || "").length > 70 ? "…" : ""}</td>
+      <td>${escHtml(t.customer_name)}<br><small>${escHtml(t.location || "")}</small></td>
+      <td>${escHtml((t.review || "").slice(0, 70))}${escHtml((t.review || "").length > 70 ? "…" : "")}</td>
       <td>${"★".repeat(t.rating || 5)}</td>
       <td>${t.is_active ? "Visible" : "Hidden"}</td>
       <td>
@@ -986,8 +993,8 @@ async function loadFaqsTable() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="4">No FAQs added yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(f => `
     <tr>
-      <td>${f.question}</td>
-      <td>${(f.answer || "").slice(0, 60)}${(f.answer || "").length > 60 ? "…" : ""}</td>
+      <td>${escHtml(f.question)}</td>
+      <td>${escHtml((f.answer || "").slice(0, 60))}${(f.answer || "").length > 60 ? "…" : ""}</td>
       <td>${f.is_active ? "Visible" : "Hidden"}</td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="toggleFaq('${f.id}', ${!f.is_active})">${f.is_active ? "Hide" : "Show"}</button>
@@ -1044,9 +1051,9 @@ async function loadSecurityAlerts() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No security alerts — everything looks fine.</td></tr>`; return; }
   tbody.innerHTML = data.map(a => `
     <tr style="${a.is_resolved ? "opacity:0.55" : ""}">
-      <td>${(a.alert_type || "").replace(/_/g, " ")}</td>
-      <td><span class="status-badge ${a.severity === "high" ? "status-rejected" : "status-pending"}">${a.severity}</span></td>
-      <td>${a.message}</td>
+      <td>${escHtml((a.alert_type || "").replace(/_/g, " "))}</td>
+      <td><span class="status-badge ${a.severity === "high" ? "status-rejected" : "status-pending"}">${escHtml(a.severity)}</span></td>
+      <td>${escHtml(a.message)}</td>
       <td>${new Date(a.created_at).toLocaleString("en-IN")}</td>
       <td>${a.is_resolved ? "Resolved" : `<button class="btn btn-outline btn-sm" onclick="resolveAlert('${a.id}')">Mark Resolved</button>`}</td>
     </tr>`).join("");
@@ -1066,10 +1073,10 @@ async function loadLoginHistory() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No login records yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(l => `
     <tr>
-      <td>${l.email_attempted || "—"}</td>
+      <td>${escHtml(l.email_attempted) || "—"}</td>
       <td><span class="status-badge ${l.was_successful ? "status-approved" : "status-rejected"}">${l.was_successful ? "Success" : "Failed"}</span></td>
       <td>${l.is_admin_login ? "Admin" : "Customer"}</td>
-      <td><small>${(l.user_agent || "—").slice(0, 45)}</small></td>
+      <td><small>${escHtml((l.user_agent || "—").slice(0, 45))}</small></td>
       <td>${new Date(l.created_at).toLocaleString("en-IN")}</td>
     </tr>`).join("");
 }
@@ -1123,10 +1130,10 @@ async function loadBackupHistory() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="5">No backups created yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(b => `
     <tr>
-      <td>${b.profiles?.full_name || "—"}</td>
-      <td>${b.backup_type}</td>
+      <td>${escHtml(b.profiles?.full_name || "—")}</td>
+      <td>${escHtml(b.backup_type)}</td>
       <td>${b.record_count ?? "—"}</td>
-      <td>${b.note || "—"}</td>
+      <td>${escHtml(b.note || "—")}</td>
       <td>${new Date(b.created_at).toLocaleString("en-IN")}</td>
     </tr>`).join("");
 }
@@ -1153,12 +1160,12 @@ async function loadInvoicesTable() {
     const total = Number(p.registration_fee || 0) + Number(p.advance_payment || 0) + Number(p.final_payment || 0);
     return `
     <tr>
-      <td>${r.invoice_number}</td>
-      <td>${r.registration_number}</td>
-      <td>${r.profiles?.full_name || "—"}</td>
-      <td>${p.project_name || "—"}</td>
+      <td>${escHtml(r.invoice_number)}</td>
+      <td>${escHtml(r.registration_number)}</td>
+      <td>${escHtml(r.profiles?.full_name || "—")}</td>
+      <td>${escHtml(p.project_name) || "—"}</td>
       <td>₹${total.toLocaleString("en-IN")}</td>
-      <td><button class="btn btn-outline btn-sm" onclick='printInvoice(${JSON.stringify({ inv: r.invoice_number, reg: r.registration_number, name: r.profiles?.full_name, custId: r.profiles?.customer_id, project: p.project_name, reg_fee: p.registration_fee, adv: p.advance_payment, fin: p.final_payment, status: r.registration_payment_status, date: r.registration_payment_date })})'>View / Print</button></td>
+      <td><button class="btn btn-outline btn-sm" onclick="printInvoice(${escHtml(JSON.stringify({ inv: r.invoice_number, reg: r.registration_number, name: r.profiles?.full_name, custId: r.profiles?.customer_id, project: p.project_name, reg_fee: p.registration_fee, adv: p.advance_payment, fin: p.final_payment, status: r.registration_payment_status, date: r.registration_payment_date }))})">View / Print</button></td>
     </tr>`;
   }).join("");
 }
@@ -1168,13 +1175,13 @@ function printInvoice(data) {
   const total = Number(data.reg_fee || 0) + Number(data.adv || 0) + Number(data.fin || 0);
   box.innerHTML = `
     <div class="card" style="max-width:520px">
-      <h3>Invoice ${data.inv}</h3>
+      <h3>Invoice ${escHtml(data.inv)}</h3>
       <div class="invoice-box">
-        <div class="invoice-row"><span>Registration ID</span><span>${data.reg}</span></div>
-        <div class="invoice-row"><span>Customer</span><span>${data.name || "—"}</span></div>
-        <div class="invoice-row"><span>Customer ID</span><span>${data.custId || "—"}</span></div>
-        <div class="invoice-row"><span>Project</span><span>${data.project || "—"}</span></div>
-        <div class="invoice-row"><span>Payment Status</span><span>${(data.status || "pending").replace(/_/g," ")}</span></div>
+        <div class="invoice-row"><span>Registration ID</span><span>${escHtml(data.reg)}</span></div>
+        <div class="invoice-row"><span>Customer</span><span>${escHtml(data.name || "—")}</span></div>
+        <div class="invoice-row"><span>Customer ID</span><span>${escHtml(data.custId || "—")}</span></div>
+        <div class="invoice-row"><span>Project</span><span>${escHtml(data.project || "—")}</span></div>
+        <div class="invoice-row"><span>Payment Status</span><span>${escHtml((data.status || "pending").replace(/_/g," "))}</span></div>
         <div class="invoice-row"><span>Payment Date</span><span>${data.date ? new Date(data.date).toLocaleDateString("en-IN") : "—"}</span></div>
         <div class="invoice-row"><span>Registration Fee</span><span>₹${data.reg_fee}</span></div>
         <div class="invoice-row"><span>Advance (50%)</span><span>₹${data.adv}</span></div>
@@ -1210,7 +1217,7 @@ async function handleContentSave(e) {
 async function loadNotifyCustomerOptions() {
   const { data: customers } = await supabaseClient.from("profiles").select("id, full_name").eq("is_admin", false);
   const select = document.getElementById("notify-customer");
-  select.innerHTML = (customers || []).map(c => `<option value="${c.id}">${c.full_name || c.id}</option>`).join("");
+  select.innerHTML = (customers || []).map(c => `<option value="${escHtml(c.id)}">${escHtml(c.full_name || c.id)}</option>`).join("");
 }
 
 async function handleNotifySend(e) {
@@ -1237,9 +1244,9 @@ async function loadNotificationsTable() {
   if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="4">No notifications sent yet.</td></tr>`; return; }
   tbody.innerHTML = data.map(n => `
     <tr>
-      <td>${n.profiles?.full_name || "—"}</td>
-      <td><span class="status-badge status-approved">${(n.type || "").replace(/_/g," ")}</span></td>
-      <td>${n.message}</td>
+      <td>${escHtml(n.profiles?.full_name || "—")}</td>
+      <td><span class="status-badge status-approved">${escHtml((n.type || "").replace(/_/g," "))}</span></td>
+      <td>${escHtml(n.message)}</td>
       <td>${new Date(n.created_at).toLocaleString("en-IN")}</td>
     </tr>`).join("");
 }
@@ -1299,7 +1306,7 @@ function payoutSummaryHtml(c) {
     parts.push(`Bank: ${esc(c.bank_account_name || "—")} · ${esc(c.bank_name || "—")}<br>A/C ${esc(c.bank_account_number)} · IFSC ${esc(c.bank_ifsc || "—")}`);
   }
   if (c.payout_upi_id) parts.push("UPI: " + esc(c.payout_upi_id));
-  if (c.payout_qr_url) parts.push(`<a href="${c.payout_qr_url}" target="_blank">View payout QR</a>`);
+  if (c.payout_qr_url) parts.push(`<a href="${escHtml(c.payout_qr_url)}" target="_blank">View payout QR</a>`);
   if (!parts.length) return "Not provided yet";
   const pref = { bank: "Bank account", upi_id: "UPI ID", upi_qr: "UPI QR" }[c.payout_method];
   return (pref ? `<em>Preferred: ${pref}</em><br>` : "") + parts.join("<br>");

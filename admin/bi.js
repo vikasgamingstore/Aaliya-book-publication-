@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Business Intelligence & Database Management
 // ============================================================
@@ -18,7 +25,7 @@ async function loadBusinessReport() {
   const { data, error } = await supabaseClient.rpc("business_report", { period: biPeriod });
   const box = document.getElementById("bi-report-stats");
   if (!box) return;
-  if (error) { box.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${error.message}</div>`; return; }
+  if (error) { box.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${escHtml(error.message)}</div>`; return; }
 
   biReportRows = data || [];
   const moneyMetrics = ["Registration Revenue", "Payouts Released"];
@@ -26,7 +33,7 @@ async function loadBusinessReport() {
   box.innerHTML = biReportRows.map(r => `
     <div class="stat-card">
       <div class="stat-value">${moneyMetrics.includes(r.metric) ? biMoney(r.value) : Number(r.value).toLocaleString("en-IN")}</div>
-      <div class="stat-label">${r.metric}</div>
+      <div class="stat-label">${escHtml(r.metric)}</div>
     </div>`).join("");
 }
 
@@ -78,7 +85,7 @@ function biLineChart(containerId, labels, series, formatter) {
       ${paths}${xLabels}
     </svg>
     <div class="chart-legend">
-      ${series.map(s => `<span><i class="legend-dot" style="background:${s.color}"></i>${s.name}</span>`).join("")}
+      ${series.map(s => `<span><i class="legend-dot" style="background:${s.color}"></i>${escHtml(s.name)}</span>`).join("")}
     </div>`;
 }
 
@@ -90,7 +97,7 @@ function biBarBreakdown(containerId, items) {
 
   container.innerHTML = items.slice(0, 8).map(i => `
     <div class="bar-row">
-      <div class="bar-row-top"><span>${i.label}</span><strong>${i.value}</strong></div>
+      <div class="bar-row-top"><span>${escHtml(i.label)}</span><strong>${i.value}</strong></div>
       <div class="bar-track"><div class="bar-fill" style="width:${i.value / total * 100}%;background:${BI_COLORS.brass}"></div></div>
     </div>`).join("");
 }
@@ -148,7 +155,7 @@ async function loadBiProjectPerformance() {
 
   tbody.innerHTML = biProjectRows.map(p => `
     <tr>
-      <td>${p.project_name}</td>
+      <td>${escHtml(p.project_name)}</td>
       <td>${p.num_pages}</td>
       <td>${p.total_registrations}</td>
       <td>${p.completed}</td>
@@ -175,7 +182,7 @@ async function loadDatabaseSnapshot() {
   box.innerHTML = (data || []).map(r => `
     <div class="stat-card">
       <div class="stat-value">${Number(r.row_count).toLocaleString("en-IN")}</div>
-      <div class="stat-label">${r.table_name.replace(/_/g, " ")}</div>
+      <div class="stat-label">${escHtml(r.table_name.replace(/_/g, " "))}</div>
     </div>`).join("");
 }
 
@@ -186,7 +193,7 @@ async function loadIntegrityCheck() {
 
   tbody.innerHTML = (data || []).map(r => `
     <tr>
-      <td>${r.issue}</td>
+      <td>${escHtml(r.issue)}</td>
       <td>${r.count}</td>
       <td><span class="status-badge status-${Number(r.count) === 0 ? "approved" : "pending"}">${Number(r.count) === 0 ? "OK" : "Needs attention"}</span></td>
     </tr>`).join("") || `<tr><td colspan="3">The check could not run.</td></tr>`;
@@ -231,7 +238,7 @@ function handleImportFile(e) {
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
-          <tbody>${importRows.slice(0, 3).map(r => `<tr>${cols.map(c => `<td>${r[c] || ""}</td>`).join("")}</tr>`).join("")}</tbody>
+          <tbody>${importRows.slice(0, 3).map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c]) || ""}</td>`).join("")}</tr>`).join("")}</tbody>
         </table>
       </div>`;
     btn.disabled = false;
@@ -257,7 +264,7 @@ async function runImport() {
   const ok = result?.imported ?? result?.updated ?? 0;
   const bad = result?.failed ?? result?.skipped ?? 0;
 
-  msg.innerHTML = `${ok} rows successful, ${bad} skipped.` + (result?.errors ? `<br><small>${result.errors.replace(/\n/g, "<br>")}</small>` : "");
+  msg.innerHTML = `${ok} rows successful, ${bad} skipped.` + (result?.errors ? `<br><small>${escHtml(result.errors).replace(/\n/g, "<br>")}</small>` : "");
   msg.className = "form-msg " + (bad > 0 ? "error" : "ok");
 
   const { data: { session } } = await supabaseClient.auth.getSession();
@@ -286,8 +293,8 @@ async function loadImportHistory() {
   tbody.innerHTML = data.map(l => `
     <tr>
       <td>${new Date(l.created_at).toLocaleString("en-IN")}</td>
-      <td>${l.import_type}</td>
-      <td>${l.file_name || "—"}</td>
+      <td>${escHtml(l.import_type)}</td>
+      <td>${escHtml(l.file_name || "—")}</td>
       <td>${l.success_rows}</td>
       <td>${l.failed_rows}</td>
     </tr>`).join("");

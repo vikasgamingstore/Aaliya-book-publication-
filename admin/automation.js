@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Smart Automation — settings, history, manual run
 // ============================================================
@@ -86,9 +93,9 @@ function renderAutomationLog() {
       <td><span class="status-badge status-${l.category === "reminder" ? "pending" : "approved"}">${aTitle(l.category)}</span></td>
       <td>${aTitle(l.event_type)}</td>
       <td>
-        ${l.description || "—"}
-        ${l.profiles?.full_name ? `<br><small style="color:var(--text-muted)">${l.profiles.full_name}</small>` : ""}
-        ${l.registrations?.registration_number ? `<small style="color:var(--text-muted)"> · ${l.registrations.registration_number}</small>` : ""}
+        ${escHtml(l.description) || "—"}
+        ${l.profiles?.full_name ? `<br><small style="color:var(--text-muted)">${escHtml(l.profiles.full_name)}</small>` : ""}
+        ${l.registrations?.registration_number ? `<small style="color:var(--text-muted)"> · ${escHtml(l.registrations.registration_number)}</small>` : ""}
       </td>
     </tr>`).join("");
 }
@@ -115,7 +122,7 @@ async function loadAutomationStats() {
   ];
 
   box.innerHTML = stats.map(s =>
-    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`
+    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`
   ).join("");
 }
 

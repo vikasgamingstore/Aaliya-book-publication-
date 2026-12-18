@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Staff & Team Management — Aaliya Book Publication
 // ============================================================
@@ -120,10 +127,10 @@ async function loadStaffTable() {
 
     return `
     <tr>
-      <td>${s.full_name || "—"}</td>
-      <td>${s.mobile || "—"}</td>
+      <td>${escHtml(s.full_name || "—")}</td>
+      <td>${escHtml(s.mobile || "—")}</td>
       <td>${STAFF_ROLE_LABELS[s.admin_role] || "—"}</td>
-      <td><span class="status-badge status-${s.staff_status || "active"}">${sTitle(s.staff_status || "active")}</span></td>
+      <td><span class="status-badge status-${escHtml(s.staff_status) || "active"}">${sTitle(s.staff_status || "active")}</span></td>
       <td><div class="perm-badges">${badges}</div></td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="editStaff('${s.id}')">Edit</button>
@@ -140,12 +147,12 @@ function editStaff(id) {
   const box = document.getElementById("staff-edit-box");
 
   box.innerHTML = `
-    <h3>Edit: ${s.full_name || "Staff"}</h3>
+    <h3>Edit: ${escHtml(s.full_name || "Staff")}</h3>
     <div class="form-grid">
       <div class="field">
         <label>Role</label>
         <select id="edit-role">
-          ${Object.entries(STAFF_ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${s.admin_role === k ? "selected" : ""}>${v}</option>`).join("")}
+          ${Object.entries(STAFF_ROLE_LABELS).map(([k, v]) => `<option value="${escHtml(k)}" ${s.admin_role === k ? "selected" : ""}>${v}</option>`).join("")}
         </select>
       </div>
       <div class="field">
@@ -220,7 +227,7 @@ async function loadStaffPerformance() {
 
   tbody.innerHTML = data.map(s => `
     <tr>
-      <td>${s.full_name || "—"}${s.staff_status === "inactive" ? ' <span class="status-badge status-inactive">Inactive</span>' : ""}</td>
+      <td>${escHtml(s.full_name || "—")}${s.staff_status === "inactive" ? ' <span class="status-badge status-inactive">Inactive</span>' : ""}</td>
       <td>${STAFF_ROLE_LABELS[s.admin_role] || "—"}</td>
       <td>${s.pending_tasks || 0}</td>
       <td>${s.in_progress_tasks || 0}</td>
@@ -240,7 +247,7 @@ async function loadTaskAssignees() {
     .eq("is_admin", true).eq("staff_status", "active");
 
   select.innerHTML = (data || []).map(s =>
-    `<option value="${s.id}">${s.full_name || "Staff"} — ${STAFF_ROLE_LABELS[s.admin_role] || ""}</option>`
+    `<option value="${escHtml(s.id)}">${escHtml(s.full_name || "Staff")} — ${STAFF_ROLE_LABELS[s.admin_role] || ""}</option>`
   ).join("");
 }
 
@@ -253,7 +260,7 @@ async function loadTaskRegistrations() {
     .order("created_at", { ascending: false }).limit(50);
 
   select.innerHTML = '<option value="">— None —</option>' + (data || []).map(r =>
-    `<option value="${r.id}">${r.registration_number || "New"} · ${r.profiles?.full_name || "—"} · ${r.projects?.project_name || ""}</option>`
+    `<option value="${escHtml(r.id)}">${escHtml(r.registration_number) || "New"} · ${escHtml(r.profiles?.full_name || "—")} · ${escHtml(r.projects?.project_name) || ""}</option>`
   ).join("");
 }
 
@@ -305,7 +312,7 @@ function renderTaskStats() {
     { label: "Overdue", value: tasksCache.filter(t => t.status !== "completed" && t.due_date && new Date(t.due_date) < new Date()).length },
   ];
   box.innerHTML = stats.map(s =>
-    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>`
+    `<div class="stat-card"><div class="stat-value">${s.value}</div><div class="stat-label">${escHtml(s.label)}</div></div>`
   ).join("");
 }
 
@@ -325,16 +332,16 @@ function renderTasks() {
     return `
     <tr>
       <td>
-        <strong>${t.title}</strong>
-        ${t.description ? `<br><small style="color:var(--text-muted)">${t.description}</small>` : ""}
-        ${t.registrations?.registration_number ? `<br><small>Reg: ${t.registrations.registration_number}</small>` : ""}
-        ${t.staff_comment ? `<br><small style="color:var(--red-ink)">Comment: ${t.staff_comment}</small>` : ""}
+        <strong>${escHtml(t.title)}</strong>
+        ${t.description ? `<br><small style="color:var(--text-muted)">${escHtml(t.description)}</small>` : ""}
+        ${t.registrations?.registration_number ? `<br><small>Reg: ${escHtml(t.registrations.registration_number)}</small>` : ""}
+        ${t.staff_comment ? `<br><small style="color:var(--red-ink)">Comment: ${escHtml(t.staff_comment)}</small>` : ""}
       </td>
-      <td>${t.assignee?.full_name || "—"}</td>
+      <td>${escHtml(t.assignee?.full_name || "—")}</td>
       <td>${TASK_TYPE_LABELS[t.task_type] || sTitle(t.task_type)}</td>
       <td>${sDate(t.due_date)}${overdue ? ' <span class="status-badge status-rejected">Overdue</span>' : ""}</td>
-      <td><span class="status-badge status-${t.priority}">${sTitle(t.priority)}</span></td>
-      <td><span class="status-badge status-${t.status}">${sTitle(t.status)}</span></td>
+      <td><span class="status-badge status-${escHtml(t.priority)}">${sTitle(t.priority)}</span></td>
+      <td><span class="status-badge status-${escHtml(t.status)}">${sTitle(t.status)}</span></td>
       <td>
         <select onchange="updateTaskStatus('${t.id}', this.value)" style="font-size:0.78rem;padding:4px">
           <option value="">Change status</option>
@@ -390,7 +397,7 @@ async function loadStaffNotifications() {
       <div class="notif-dot"></div>
       <div class="notif-body">
         <span class="notif-time">${sTitle(n.type)} · ${new Date(n.created_at).toLocaleString("en-IN")}</span>
-        <p>${n.message}</p>
+        <p>${escHtml(n.message)}</p>
       </div>
     </div>`).join("");
 

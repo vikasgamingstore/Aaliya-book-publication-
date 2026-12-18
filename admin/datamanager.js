@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Global Search + Data Manager
 // Advanced search, filters, pagination, bulk actions, exports
@@ -39,7 +46,7 @@ async function runGlobalSearch() {
   const { data, error } = await supabaseClient.rpc("global_search", { q: q, max_results: 40 });
 
   if (error) {
-    box.innerHTML = `<div class="search-empty">${error.message}</div>`;
+    box.innerHTML = `<div class="search-empty">${escHtml(error.message)}</div>`;
     return;
   }
   if (!data || data.length === 0) {
@@ -59,10 +66,10 @@ async function runGlobalSearch() {
     ${rows.map(r => `
       <div class="search-result" onclick="openSearchResult('${type}', '${r.record_id}')">
         <div class="search-result-main">
-          <strong>${r.title}</strong>
-          <span>${r.subtitle || ""}${r.detail ? " · " + r.detail : ""}</span>
+          <strong>${escHtml(r.title)}</strong>
+          <span>${escHtml(r.subtitle) || ""}${escHtml(r.detail ? " · " + r.detail : "")}</span>
         </div>
-        <span class="search-match">${r.matched_on}</span>
+        <span class="search-match">${escHtml(r.matched_on)}</span>
       </div>`).join("")}
   `).join("");
 }
@@ -158,15 +165,15 @@ function renderFilterBar() {
   bar.innerHTML = defs.map(f => {
     if (f.type === "select") {
       return `<div class="field" style="margin-bottom:0;min-width:160px">
-        <label>${f.label}</label>
-        <select data-filter="${f.key}">
-          ${(f.options || []).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}
+        <label>${escHtml(f.label)}</label>
+        <select data-filter="${escHtml(f.key)}">
+          ${(f.options || []).map(([v, l]) => `<option value="${escHtml(v)}">${l}</option>`).join("")}
         </select>
       </div>`;
     }
     return `<div class="field" style="margin-bottom:0;min-width:160px">
-      <label>${f.label}</label>
-      <input type="${f.type}" data-filter="${f.key}" placeholder="${f.type === "text" ? "Type to search..." : ""}">
+      <label>${escHtml(f.label)}</label>
+      <input type="${escHtml(f.type)}" data-filter="${escHtml(f.key)}" placeholder="${f.type === "text" ? "Type to search..." : ""}">
     </div>`;
   }).join("") + `
     <button class="btn btn-primary btn-sm" id="dm-apply">Apply Filters</button>
@@ -344,30 +351,30 @@ function dmRowCells(r) {
     const overdue = r.deadline && new Date(r.deadline) < new Date() && r.project_status !== "completed";
     return [
       r.registration_number || "—",
-      `${r.profiles?.full_name || "—"}<br><small>${r.profiles?.customer_id || ""}</small>`,
+      `${escHtml(r.profiles?.full_name || "—")}<br><small>${r.profiles?.customer_id || ""}</small>`,
       r.projects?.project_name || "—",
       dDate(r.project_started_at),
       dDate(r.deadline) + (overdue ? ' <span class="status-badge status-rejected">Overdue</span>' : ""),
       (r.progress_percent || 0) + "%",
-      `<span class="status-badge status-${r.project_status}">${dTitle(r.project_status)}</span>`,
+      `<span class="status-badge status-${escHtml(r.project_status)}">${dTitle(r.project_status)}</span>`,
     ];
   }
   if (dmModule === "payments") {
     return [
       r.profiles?.full_name || "—", r.projects?.project_name || "—",
-      `${r.invoice_number || "—"}<br><small>${r.receipt_number || ""}</small>`,
-      `<span class="status-badge status-${r.registration_payment_status || "pending"}">${dTitle(r.registration_payment_status || "pending")}</span><br><small>${dMoney(r.projects?.registration_fee)}</small>`,
-      `<span class="status-badge status-${r.advance_status}">${dTitle(r.advance_status)}</span><br><small>${dMoney(r.projects?.advance_payment)}</small>`,
-      `<span class="status-badge status-${r.final_status}">${dTitle(r.final_status)}</span><br><small>${dMoney(r.projects?.final_payment)}</small>`,
+      `${escHtml(r.invoice_number) || "—"}<br><small>${escHtml(r.receipt_number) || ""}</small>`,
+      `<span class="status-badge status-${escHtml(r.registration_payment_status) || "pending"}">${dTitle(r.registration_payment_status || "pending")}</span><br><small>${dMoney(r.projects?.registration_fee)}</small>`,
+      `<span class="status-badge status-${escHtml(r.advance_status)}">${dTitle(r.advance_status)}</span><br><small>${dMoney(r.projects?.advance_payment)}</small>`,
+      `<span class="status-badge status-${escHtml(r.final_status)}">${dTitle(r.final_status)}</span><br><small>${dMoney(r.projects?.final_payment)}</small>`,
     ];
   }
   if (dmModule === "courier") {
     return [
-      `${r.profiles?.full_name || "—"}<br><small>${r.profiles?.mobile || ""}</small>`,
-      `${r.courier_out_tracking || "—"}<br><small>${r.pickup_tracking || ""}</small>`,
+      `${escHtml(r.profiles?.full_name || "—")}<br><small>${escHtml(r.profiles?.mobile || "")}</small>`,
+      `${escHtml(r.courier_out_tracking || "—")}<br><small>${escHtml(r.pickup_tracking || "")}</small>`,
       r.courier_company_name || "—", dDate(r.dispatch_date),
-      `<span class="status-badge status-${r.courier_out_status}">${dTitle(r.courier_out_status)}</span>`,
-      `<span class="status-badge status-${r.pickup_status}">${dTitle(r.pickup_status)}</span>`,
+      `<span class="status-badge status-${escHtml(r.courier_out_status)}">${dTitle(r.courier_out_status)}</span>`,
+      `<span class="status-badge status-${escHtml(r.pickup_status)}">${dTitle(r.pickup_status)}</span>`,
     ];
   }
   // invoices
@@ -411,7 +418,7 @@ function renderDmTable() {
       <td>${dmModule === "customers"
         ? `<button class="btn btn-outline btn-sm" onclick="showCustomerProfile('${r.id}')">Profile</button>`
         : dmModule === "invoices"
-          ? `<button class="btn btn-outline btn-sm" onclick='printInvoice(${JSON.stringify({ inv: r.invoice_number, reg: r.registration_number, name: r.profiles?.full_name, custId: r.profiles?.customer_id, project: r.projects?.project_name, reg_fee: r.projects?.registration_fee, adv: r.projects?.advance_payment, fin: r.projects?.final_payment, status: r.registration_payment_status, date: r.registration_payment_date })})'>View / Print</button>`
+          ? `<button class="btn btn-outline btn-sm" onclick="printInvoice(${escHtml(JSON.stringify({ inv: r.invoice_number, reg: r.registration_number, name: r.profiles?.full_name, custId: r.profiles?.customer_id, project: r.projects?.project_name, reg_fee: r.projects?.registration_fee, adv: r.projects?.advance_payment, fin: r.projects?.final_payment, status: r.registration_payment_status, date: r.registration_payment_date }))})">View / Print</button>`
           : `<button class="btn btn-outline btn-sm" onclick="switchAdminTab('registrations'); openRegDetail('${r.id}')">Manage</button>`
       }</td>
     </tr>`).join("");
@@ -516,7 +523,7 @@ async function runBulkAction() {
       .from("profiles").select("id, full_name").eq("is_admin", true).eq("staff_status", "active");
     if (!staff || staff.length === 0) { alert("No active staff members."); return; }
 
-    const list = staff.map((s, i) => `${i + 1}. ${s.full_name || "Staff"}`).join("\n");
+    const list = staff.map((s, i) => `${i + 1}. ${escHtml(s.full_name || "Staff")}`).join("\n");
     const pick = prompt(`Kis staff ko assign karein?\n\n${list}\n\nNumber likhiye:`);
     const idx = parseInt(pick, 10) - 1;
     if (isNaN(idx) || !staff[idx]) return;
@@ -559,18 +566,18 @@ async function showCustomerProfile(id) {
   const rows = regs || [];
 
   box.innerHTML = `
-    <h3>${c.full_name || "Customer"} <span class="status-badge ${c.is_blocked ? "status-rejected" : "status-approved"}">${c.is_blocked ? "Blocked" : "Active"}</span></h3>
+    <h3>${escHtml(c.full_name || "Customer")} <span class="status-badge ${c.is_blocked ? "status-rejected" : "status-approved"}">${c.is_blocked ? "Blocked" : "Active"}</span></h3>
 
     <div class="fieldset-title">Personal Details</div>
     <div class="info-grid" style="margin-bottom:18px">
       <div><span>Customer ID</span><strong>${c.customer_id || "—"}</strong></div>
-      <div><span>Mobile</span><strong>${c.mobile || "—"}</strong></div>
-      <div><span>State / City</span><strong>${[c.city, c.state].filter(Boolean).join(", ") || "—"}</strong></div>
+      <div><span>Mobile</span><strong>${escHtml(c.mobile || "—")}</strong></div>
+      <div><span>State / City</span><strong>${escHtml([c.city, c.state].filter(Boolean).join(", ") || "—")}</strong></div>
       <div><span>Registered On</span><strong>${dDate(c.created_at)}</strong></div>
-      <div><span>Address</span><strong>${c.address || "—"}</strong></div>
-      <div><span>Courier Address</span><strong>${c.courier_address || "—"}</strong></div>
-      <div><span>Bank</span><strong>${c.bank_name || "—"} · ${c.bank_account_number ? "••••" + String(c.bank_account_number).slice(-4) : "—"}</strong></div>
-      <div><span>IFSC</span><strong>${c.bank_ifsc || "—"}</strong></div>
+      <div><span>Address</span><strong>${escHtml(c.address || "—")}</strong></div>
+      <div><span>Courier Address</span><strong>${escHtml(c.courier_address || "—")}</strong></div>
+      <div><span>Bank</span><strong>${escHtml(c.bank_name || "—")} · ${escHtml(c.bank_account_number ? "••••" + String(c.bank_account_number).slice(-4) : "—")}</strong></div>
+      <div><span>IFSC</span><strong>${escHtml(c.bank_ifsc || "—")}</strong></div>
     </div>
 
     <div class="fieldset-title">Project History (${rows.length})</div>
@@ -579,11 +586,11 @@ async function showCustomerProfile(id) {
         <thead><tr><th>Registration ID</th><th>Project</th><th>Start</th><th>Deadline</th><th>Status</th><th></th></tr></thead>
         <tbody>${rows.length ? rows.map(r => `
           <tr>
-            <td>${r.registration_number || "—"}</td>
-            <td>${r.projects?.project_name || "—"}</td>
+            <td>${escHtml(r.registration_number) || "—"}</td>
+            <td>${escHtml(r.projects?.project_name) || "—"}</td>
             <td>${dDate(r.project_started_at)}</td>
             <td>${dDate(r.deadline)}</td>
-            <td><span class="status-badge status-${r.project_status}">${dTitle(r.project_status)}</span></td>
+            <td><span class="status-badge status-${escHtml(r.project_status)}">${dTitle(r.project_status)}</span></td>
             <td><button class="btn btn-outline btn-sm" onclick="switchAdminTab('registrations'); openRegDetail('${r.id}')">Manage</button></td>
           </tr>`).join("") : '<tr><td colspan="6">No projects</td></tr>'}
         </tbody>
@@ -596,11 +603,11 @@ async function showCustomerProfile(id) {
         <thead><tr><th>Invoice</th><th>Receipt</th><th>Reg. Fee</th><th>Advance</th><th>Final</th></tr></thead>
         <tbody>${rows.length ? rows.map(r => `
           <tr>
-            <td>${r.invoice_number || "—"}</td>
-            <td>${r.receipt_number || "—"}</td>
-            <td><span class="status-badge status-${r.registration_payment_status || "pending"}">${dTitle(r.registration_payment_status || "pending")}</span> ${dMoney(r.projects?.registration_fee)}</td>
-            <td><span class="status-badge status-${r.advance_status}">${dTitle(r.advance_status)}</span> ${dMoney(r.projects?.advance_payment)}</td>
-            <td><span class="status-badge status-${r.final_status}">${dTitle(r.final_status)}</span> ${dMoney(r.projects?.final_payment)}</td>
+            <td>${escHtml(r.invoice_number) || "—"}</td>
+            <td>${escHtml(r.receipt_number) || "—"}</td>
+            <td><span class="status-badge status-${escHtml(r.registration_payment_status) || "pending"}">${dTitle(r.registration_payment_status || "pending")}</span> ${dMoney(r.projects?.registration_fee)}</td>
+            <td><span class="status-badge status-${escHtml(r.advance_status)}">${dTitle(r.advance_status)}</span> ${dMoney(r.projects?.advance_payment)}</td>
+            <td><span class="status-badge status-${escHtml(r.final_status)}">${dTitle(r.final_status)}</span> ${dMoney(r.projects?.final_payment)}</td>
           </tr>`).join("") : '<tr><td colspan="5">No payment records</td></tr>'}
         </tbody>
       </table>
@@ -613,11 +620,11 @@ async function showCustomerProfile(id) {
         <tbody>${rows.filter(r => r.courier_out_tracking || r.pickup_tracking).length
           ? rows.filter(r => r.courier_out_tracking || r.pickup_tracking).map(r => `
           <tr>
-            <td>${r.courier_out_tracking || "—"}${r.pickup_tracking ? `<br><small>Return: ${r.pickup_tracking}</small>` : ""}</td>
-            <td>${r.courier_company_name || "—"}</td>
+            <td>${escHtml(r.courier_out_tracking || "—")}${r.pickup_tracking ? `<br><small>Return: ${escHtml(r.pickup_tracking)}</small>` : ""}</td>
+            <td>${escHtml(r.courier_company_name || "—")}</td>
             <td>${dDate(r.dispatch_date)}</td>
-            <td><span class="status-badge status-${r.courier_out_status}">${dTitle(r.courier_out_status)}</span></td>
-            <td><span class="status-badge status-${r.pickup_status}">${dTitle(r.pickup_status)}</span></td>
+            <td><span class="status-badge status-${escHtml(r.courier_out_status)}">${dTitle(r.courier_out_status)}</span></td>
+            <td><span class="status-badge status-${escHtml(r.pickup_status)}">${dTitle(r.pickup_status)}</span></td>
           </tr>`).join("") : '<tr><td colspan="5">No courier records</td></tr>'}
         </tbody>
       </table>
@@ -645,8 +652,8 @@ async function showCustomerProfile(id) {
           <div class="notif-dot"></div>
           <div class="notif-body">
             <span class="notif-time">Enquiry · ${new Date(m.created_at).toLocaleString("en-IN")}</span>
-            <p>${m.message}</p>
-            ${m.admin_reply ? `<p style="color:var(--green-ok)"><strong>Reply:</strong> ${m.admin_reply}</p>` : ""}
+            <p>${escHtml(m.message)}</p>
+            ${m.admin_reply ? `<p style="color:var(--green-ok)"><strong>Reply:</strong> ${escHtml(m.admin_reply)}</p>` : ""}
           </div>
         </div>`).join("") : ""}
       ${(notifs || []).map(n => `
@@ -654,15 +661,15 @@ async function showCustomerProfile(id) {
           <div class="notif-dot"></div>
           <div class="notif-body">
             <span class="notif-time">${dTitle(n.type)} · ${new Date(n.created_at).toLocaleString("en-IN")}</span>
-            <p>${n.message}</p>
+            <p>${escHtml(n.message)}</p>
           </div>
         </div>`).join("")}
       ${!(msgs || []).length && !(notifs || []).length ? '<p class="field-hint">No communication records.</p>' : ""}
     </div>
 
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-      <a class="btn btn-brass btn-sm" target="_blank" href="https://wa.me/${(c.mobile || "").replace(/[^0-9]/g, "")}">WhatsApp Customer</a>
-      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${(c.full_name||'').replace(/'/g,"")}')">Change Password</button>
+      <a class="btn btn-brass btn-sm" target="_blank" href="https://wa.me/${escHtml((c.mobile || "").replace(/[^0-9]/g, ""))}">WhatsApp Customer</a>
+      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${escHtml((c.full_name||'').replace(/'/g,""))}')">Change Password</button>
       <button class="btn btn-outline btn-sm" onclick="document.getElementById('dm-detail-box').style.display='none'">Close</button>
     </div>`;
 
@@ -684,7 +691,7 @@ function renderSavedFilterOptions() {
   if (!select) return;
   const forModule = savedFiltersCache.filter(f => f.module === dmModule);
   select.innerHTML = '<option value="">— None —</option>' +
-    forModule.map(f => `<option value="${f.id}">${f.name}${f.is_shared ? " (shared)" : ""}</option>`).join("");
+    forModule.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)}${f.is_shared ? " (shared)" : ""}</option>`).join("");
 }
 
 function applySavedFilter() {
@@ -745,7 +752,7 @@ function exportRows(rows, format, name) {
 
   } else if (format === "excel") {
     const table = `<table border="1"><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
-      <tbody>${plain.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      <tbody>${plain.map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c]) ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     dmDownload(`<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><h3>${title}</h3>${table}</body></html>`,
       `${name}-${stamp}.xls`, "application/vnd.ms-excel");
 
@@ -763,7 +770,7 @@ function exportRows(rows, format, name) {
       <h2>${title}</h2>
       <p class="meta">Generated ${new Date().toLocaleString("en-IN")}</p>
       <table><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
-      <tbody>${plain.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <tbody>${plain.map(r => `<tr>${cols.map(c => `<td>${escHtml(r[c]) ?? ""}</td>`).join("")}</tr>`).join("")}</tbody></table>
       <script>window.onload=()=>window.print();<\/script></body></html>`);
     w.document.close();
   }

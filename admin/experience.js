@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Customer Experience admin — languages, translations,
 // chat assistant, help center, onboarding, feedback
@@ -21,19 +28,19 @@ async function loadLanguagesAdmin() {
   if (tbody) {
     tbody.innerHTML = expLanguages.length ? expLanguages.map(l => `
       <tr>
-        <td><code>${l.code}</code></td>
-        <td>${l.name}${l.is_default ? ' <span class="status-badge status-approved">Default</span>' : ""}</td>
+        <td><code>${escHtml(l.code)}</code></td>
+        <td>${escHtml(l.name)}${l.is_default ? ' <span class="status-badge status-approved">Default</span>' : ""}</td>
         <td>${l.is_active ? "Active" : "Hidden"}</td>
         <td>${l.is_default ? "—" : `
-          <button class="btn btn-outline btn-sm" onclick="toggleLanguage('${l.code}', ${!l.is_active})">${l.is_active ? "Hide" : "Show"}</button>
-          <button class="btn btn-outline btn-sm" onclick="deleteLanguage('${l.code}')">Delete</button>`}
+          <button class="btn btn-outline btn-sm" onclick="toggleLanguage('${escHtml(l.code)}', ${!l.is_active})">${l.is_active ? "Hide" : "Show"}</button>
+          <button class="btn btn-outline btn-sm" onclick="deleteLanguage('${escHtml(l.code)}')">Delete</button>`}
         </td>
       </tr>`).join("") : `<tr><td colspan="4">No languages.</td></tr>`;
   }
 
   const select = document.getElementById("translation-lang");
   if (select) {
-    select.innerHTML = expLanguages.map(l => `<option value="${l.code}">${l.name}</option>`).join("");
+    select.innerHTML = expLanguages.map(l => `<option value="${escHtml(l.code)}">${escHtml(l.name)}</option>`).join("");
     select.value = expCurrentLang;
   }
 }
@@ -86,9 +93,9 @@ async function loadTranslationsAdmin() {
 
   tbody.innerHTML = data.map(t => `
     <tr>
-      <td><code>${t.translation_key}</code></td>
+      <td><code>${escHtml(t.translation_key)}</code></td>
       <td>${xTitle(t.category)}</td>
-      <td><input type="text" value="${(t.value || "").replace(/"/g, "&quot;")}" id="tr-${t.id}" style="width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:4px"></td>
+      <td><input type="text" value="${escHtml((t.value || "").replace(/"/g, "&quot;"))}" id="tr-${t.id}" style="width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:4px"></td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="saveTranslation('${t.id}')">Save</button>
         <button class="btn btn-outline btn-sm" onclick="deleteTranslation('${t.id}')">Delete</button>
@@ -158,8 +165,8 @@ async function loadChatFaqsAdmin() {
 
   tbody.innerHTML = data.map(f => `
     <tr>
-      <td>${f.question}<br><small style="color:var(--text-muted)">${(f.answer || "").slice(0, 70)}…</small></td>
-      <td><small>${f.keywords || "—"}</small></td>
+      <td>${escHtml(f.question)}<br><small style="color:var(--text-muted)">${escHtml((f.answer || "").slice(0, 70))}…</small></td>
+      <td><small>${escHtml(f.keywords) || "—"}</small></td>
       <td>${f.hit_count || 0}</td>
       <td>${f.is_active ? "Active" : "Hidden"}</td>
       <td>
@@ -207,7 +214,7 @@ async function loadHelpArticlesAdmin() {
   tbody.innerHTML = data.map(a => `
     <tr>
       <td>${xTitle(a.category)}</td>
-      <td>${a.title}</td>
+      <td>${escHtml(a.title)}</td>
       <td>${a.is_active ? "Active" : "Hidden"}</td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="toggleHelpArticle('${a.id}', ${!a.is_active})">${a.is_active ? "Hide" : "Show"}</button>
@@ -253,9 +260,9 @@ async function loadOnboardingAdmin() {
 
   tbody.innerHTML = data.map(s => `
     <tr>
-      <td>${s.step_number}</td>
-      <td>${s.title}</td>
-      <td><small>${(s.description || "").slice(0, 80)}…</small></td>
+      <td>${escHtml(s.step_number)}</td>
+      <td>${escHtml(s.title)}</td>
+      <td><small>${escHtml((s.description || "").slice(0, 80))}…</small></td>
       <td><button class="btn btn-outline btn-sm" onclick="deleteOnboardingStep('${s.id}')">Delete</button></td>
     </tr>`).join("");
 }
@@ -301,11 +308,11 @@ function renderFeedbackAdmin() {
 
   tbody.innerHTML = list.map(f => `
     <tr>
-      <td>${f.profiles?.full_name || "—"}<br><small>${f.registrations?.registration_number || ""}</small></td>
+      <td>${escHtml(f.profiles?.full_name || "—")}<br><small>${escHtml(f.registrations?.registration_number) || ""}</small></td>
       <td><span class="stars">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span></td>
-      <td>${f.review || "—"}</td>
-      <td><small>${f.suggestions || "—"}</small></td>
-      <td><span class="status-badge status-${f.status}">${xTitle(f.status)}</span></td>
+      <td>${escHtml(f.review || "—")}</td>
+      <td><small>${escHtml(f.suggestions || "—")}</small></td>
+      <td><span class="status-badge status-${escHtml(f.status)}">${xTitle(f.status)}</span></td>
       <td>
         ${f.status !== "approved" ? `<button class="btn btn-outline btn-sm" onclick="moderateFeedback('${f.id}','approved')">Approve</button>` : ""}
         ${f.status !== "rejected" ? `<button class="btn btn-outline btn-sm" onclick="moderateFeedback('${f.id}','rejected')">Reject</button>` : ""}
