@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Shared across all pages: nav toggle, company info, WA float
 // ============================================================
@@ -109,18 +116,18 @@ function showAnnouncementPopup(s) {
       <button class="popup-close" aria-label="Close">&times;</button>
       <div class="popup-head">
         ${warnIcon}
-        ${s.popup_badge ? `<div class="popup-badge">${s.popup_badge}</div>` : ""}
-        <h3>${s.popup_title}</h3>
+        ${s.popup_badge ? `<div class="popup-badge">${escHtml(s.popup_badge)}</div>` : ""}
+        <h3>${escHtml(s.popup_title)}</h3>
       </div>
       <div class="popup-body">
-        ${s.popup_image_url ? `<img src="${s.popup_image_url}" alt="">` : ""}
-        ${s.popup_message ? `<p>${s.popup_message}</p>` : ""}
+        ${s.popup_image_url ? `<img src="${escHtml(s.popup_image_url)}" alt="">` : ""}
+        ${s.popup_message ? `<p>${escHtml(s.popup_message)}</p>` : ""}
         ${type === "warning" && s.whatsapp_number ? `
           <div class="popup-safety">
-            <strong>Official contact:</strong> sirf ${s.whatsapp_number} par hi confirm kariye.
-            ${s.upi_id ? `<br><strong>Official UPI:</strong> ${s.upi_id}` : ""}
+            <strong>Official contact:</strong> sirf ${escHtml(s.whatsapp_number)} par hi confirm kariye.
+            ${s.upi_id ? `<br><strong>Official UPI:</strong> ${escHtml(s.upi_id)}` : ""}
           </div>` : ""}
-        ${s.popup_button_text ? `<a href="${s.popup_button_link || "#"}" class="btn btn-brass btn-block" data-popup-ok>${s.popup_button_text}</a>` : ""}
+        ${s.popup_button_text ? `<a href="${escHtml(s.popup_button_link) || "#"}" class="btn btn-brass btn-block" data-popup-ok>${escHtml(s.popup_button_text)}</a>` : ""}
         <button class="popup-dismiss">Close</button>
       </div>
     </div>`;

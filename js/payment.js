@@ -35,13 +35,13 @@ async function loadPaymentPage() {
 
   const p = paymentRegistration.projects || {};
   box.innerHTML = `
-    <h3 class="mt-0">${p.project_name || "Project"}</h3>
+    <h3 class="mt-0">${escHtml(p.project_name) || "Project"}</h3>
     <div class="info-grid">
-      <div><span>Registration ID</span><strong>${paymentRegistration.registration_number || "Pending approval"}</strong></div>
+      <div><span>Registration ID</span><strong>${escHtml(paymentRegistration.registration_number) || "Pending approval"}</strong></div>
       <div><span>Registration Fee</span><strong>₹${p.registration_fee || 0}</strong></div>
-      <div><span>Payment Status</span><strong class="status-badge status-${paymentRegistration.registration_payment_status}">${(paymentRegistration.registration_payment_status || "pending").replace(/_/g," ")}</strong></div>
+      <div><span>Payment Status</span><strong class="status-badge status-${escHtml(paymentRegistration.registration_payment_status)}">${escHtml((paymentRegistration.registration_payment_status || "pending").replace(/_/g," "))}</strong></div>
     </div>
-    ${paymentRegistration.payment_remarks ? `<p class="form-msg error">Admin remark: ${paymentRegistration.payment_remarks}</p>` : ""}
+    ${paymentRegistration.payment_remarks ? `<p class="form-msg error">Admin remark: ${escHtml(paymentRegistration.payment_remarks)}</p>` : ""}
   `;
 
   applyPaymentOptions();
@@ -119,6 +119,50 @@ async function applyPaymentOptions() {
 }
 
 
+// ---------- Wait for the server to confirm the payment ----------
+// Covers customers who pay in a UPI app and come back to this page (or close it): the server confirms the payment
+// in the background, so we check the registration every few seconds for up to 5 minutes.
+let confirmPollTimer = null;
+let confirmPollRegId = null;
+
+async function checkRegistrationConfirmed() {
+  if (!confirmPollRegId) return false;
+  try {
+    const { data } = await supabaseClient.from("registrations")
+      .select("registration_payment_status").eq("id", confirmPollRegId).maybeSingle();
+    if (data && data.registration_payment_status === "approved") {
+      stopConfirmPolling();
+      const msg = document.getElementById("razorpay-msg");
+      if (msg) {
+        msg.textContent = "Payment successful! Your registration is confirmed. Opening your profile...";
+        msg.className = "form-msg ok";
+      }
+      setTimeout(() => window.location.replace("dashboard.html#home"), 1500);
+      return true;
+    }
+  } catch (e) { /* network hiccup: try again on the next tick */ }
+  return false;
+}
+
+function stopConfirmPolling() {
+  if (confirmPollTimer) { clearInterval(confirmPollTimer); confirmPollTimer = null; }
+  confirmPollRegId = null;
+}
+
+function startConfirmPolling(regId) {
+  stopConfirmPolling();
+  confirmPollRegId = regId;
+  const started = Date.now();
+  confirmPollTimer = setInterval(() => {
+    if (Date.now() - started > 5 * 60 * 1000) { stopConfirmPolling(); return; }
+    checkRegistrationConfirmed();
+  }, 4000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkRegistrationConfirmed();
+});
+
 // ---------- Razorpay checkout ----------
 async function startRazorpayPayment() {
   const btn = document.getElementById("razorpay-pay-btn");
@@ -155,7 +199,14 @@ async function startRazorpayPayment() {
       order_id: order.order_id,
       prefill: { email: session.user.email || "" },
       theme: { color: "#12284C" },
-      modal: { ondismiss: resetBtn },
+      modal: {
+        ondismiss: function () {
+          resetBtn();
+          // The customer may have paid in a UPI app and come back without the checkout finishing. Keep checking.
+          msg.textContent = "If you have already paid, please wait. Your registration is confirmed automatically within a minute. Please do not pay again.";
+          msg.className = "form-msg ok";
+        },
+      },
       handler: async function (resp) {
         btn.textContent = "Confirming payment...";
         try {
@@ -189,6 +240,7 @@ async function startRazorpayPayment() {
       resetBtn();
     });
     rzp.open();
+    startConfirmPolling(paymentRegistration.id);
   } catch (e) {
     msg.textContent = "Something went wrong. Please try again.";
     msg.classList.add("error");

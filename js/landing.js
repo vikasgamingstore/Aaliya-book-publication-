@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Landing page: projects, testimonials, FAQ, SEO meta
 // ============================================================
@@ -15,9 +22,9 @@ async function loadHomeProjects() {
   }
   grid.innerHTML = projects.map(p => `
     <article class="plan-card">
-      ${p.image_url ? `<img src="${p.image_url}" alt="${p.project_name} handwriting project" style="border-radius:4px;margin-bottom:14px" loading="lazy">` : ""}
-      <h3>${p.project_name}</h3>
-      <p class="desc">${p.description || ""}</p>
+      ${p.image_url ? `<img src="${escHtml(p.image_url)}" alt="${escHtml(p.project_name)} handwriting project" style="border-radius:4px;margin-bottom:14px" loading="lazy">` : ""}
+      <h3>${escHtml(p.project_name)}</h3>
+      <p class="desc">${escHtml(p.description) || ""}</p>
       <div class="plan-meta">
         <div><span>Pages</span><strong>${p.num_pages} A4</strong></div>
         <div><span>Duration</span><strong>${p.duration_days} days</strong></div>
@@ -42,9 +49,9 @@ async function loadTestimonials() {
   grid.innerHTML = data.map(t => `
     <article class="testimonial-card">
       <div class="stars" aria-label="${t.rating} out of 5 stars">${"★".repeat(t.rating || 5)}${"☆".repeat(5 - (t.rating || 5))}</div>
-      <p class="quote">${t.review}</p>
-      <div class="who">${t.customer_name}</div>
-      <div class="meta">${[t.location, t.project_name].filter(Boolean).join(" · ")}</div>
+      <p class="quote">${escHtml(t.review)}</p>
+      <div class="who">${escHtml(t.customer_name)}</div>
+      <div class="meta">${escHtml([t.location, t.project_name].filter(Boolean).join(" · "))}</div>
     </article>
   `).join("");
 }
@@ -62,8 +69,8 @@ async function loadFAQ() {
 
   list.innerHTML = data.map((f, i) => `
     <div class="faq-item" id="faq-${i}">
-      <button class="faq-q" type="button" aria-expanded="false">${f.question}</button>
-      <div class="faq-a">${f.answer}</div>
+      <button class="faq-q" type="button" aria-expanded="false">${escHtml(f.question)}</button>
+      <div class="faq-a">${escHtml(f.answer)}</div>
     </div>
   `).join("");
 
@@ -251,11 +258,11 @@ async function loadPromoBanners() {
           ${b.image_url ? '<div class="pp-bg"></div>' : ""}
           <div class="pp-top">
             <div class="pp-main">
-              <div class="pp-tags">${b.badge_text ? `<span class="pp-badge">${b.badge_text}</span>` : ""}${b.image_url && b.discount_text ? `<span class="pp-pill">${b.discount_text} OFF</span>` : ""}</div>
-              <h3 class="pp-title">${b.title}</h3>
-              ${b.description ? `<p class="pp-desc">${b.description}</p>` : ""}
+              <div class="pp-tags">${b.badge_text ? `<span class="pp-badge">${escHtml(b.badge_text)}</span>` : ""}${b.image_url && b.discount_text ? `<span class="pp-pill">${escHtml(b.discount_text)} OFF</span>` : ""}</div>
+              <h3 class="pp-title">${escHtml(b.title)}</h3>
+              ${b.description ? `<p class="pp-desc">${escHtml(b.description)}</p>` : ""}
             </div>
-            ${b.discount_text && !b.image_url ? `<div class="pp-seal"><b>${b.discount_text}</b><small>OFF</small></div>` : ""}
+            ${b.discount_text && !b.image_url ? `<div class="pp-seal"><b>${escHtml(b.discount_text)}</b><small>OFF</small></div>` : ""}
           </div>
           <div class="pp-bottom">
             ${b.end_date ? `
@@ -268,7 +275,7 @@ async function loadPromoBanners() {
                 <div class="promo-timer-box"><b data-t="s">00</b><small>Sec</small></div>
               </div>
             </div>` : ""}
-            <a href="${link}" class="btn btn-brass promo-cta">${b.button_text || "Apply Now"}</a>
+            <a href="${link}" class="btn btn-brass promo-cta">${escHtml(b.button_text) || "Apply Now"}</a>
           </div>
         </div>
       </div>
