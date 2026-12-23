@@ -1,3 +1,10 @@
+// Escapes user-supplied text before it is placed inside an HTML template (prevents stored XSS)
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 // ============================================================
 // Smart Support Assistant — keyword-matched Q&A chat widget
 // ============================================================
@@ -73,7 +80,8 @@ function addChatMessage(text, who) {
   const body = document.getElementById("chat-body");
   const div = document.createElement("div");
   div.className = `chat-msg chat-${who}`;
-  div.innerHTML = text.replace(/\n/g, "<br>");
+  if (who === "user") div.textContent = text;
+  else div.innerHTML = text.replace(/\n/g, "<br>");
   body.appendChild(div);
   body.scrollTop = body.scrollHeight;
 }
@@ -81,7 +89,7 @@ function addChatMessage(text, who) {
 function renderSuggestions() {
   const box = document.getElementById("chat-suggestions");
   box.innerHTML = chatFaqs.slice(0, 5).map(f =>
-    `<button type="button" class="chat-chip" data-faq="${f.id}">${f.question}</button>`
+    `<button type="button" class="chat-chip" data-faq="${f.id}">${escHtml(f.question)}</button>`
   ).join("");
 
   box.querySelectorAll("[data-faq]").forEach(btn => {
@@ -142,7 +150,7 @@ function handleChatSubmit(e) {
         ? ` <a href="https://wa.me/${wa}?text=${encodeURIComponent(query)}" target="_blank" rel="noopener">ask us on WhatsApp</a>`
         : "";
       addChatMessage(
-        `Is sawaal ka jawaab mere paas nahi hai. You <a href="help.html">Help Center</a> for details${waLink ? " or" + waLink : ""}.`,
+        `I do not have an answer to that question yet. Please check the <a href="help.html">Help Center</a>${waLink ? " or" + waLink : ""}.`,
         "bot"
       );
     }

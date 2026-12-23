@@ -58,7 +58,7 @@ async function guardAndLoad() {
     await new Promise(r => setTimeout(r, 600));
   }
 
-  // Agar phir bhi na mile to khud bana dete hain (login loop se bachne ke liye)
+  // If it still cannot be found, create it ourselves (avoids a login loop)
   if (!profile) {
     const meta = currentUser.user_metadata || {};
     const { data: created } = await supabaseClient.from("profiles").insert({

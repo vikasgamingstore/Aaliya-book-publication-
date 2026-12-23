@@ -124,7 +124,7 @@ function showAnnouncementPopup(s) {
         ${s.popup_message ? `<p>${escHtml(s.popup_message)}</p>` : ""}
         ${type === "warning" && s.whatsapp_number ? `
           <div class="popup-safety">
-            <strong>Official contact:</strong> sirf ${escHtml(s.whatsapp_number)} par hi confirm kariye.
+            <strong>Official contact:</strong> please confirm details only on ${escHtml(s.whatsapp_number)}.
             ${s.upi_id ? `<br><strong>Official UPI:</strong> ${escHtml(s.upi_id)}` : ""}
           </div>` : ""}
         ${s.popup_button_text ? `<a href="${escHtml(s.popup_button_link) || "#"}" class="btn btn-brass btn-block" data-popup-ok>${escHtml(s.popup_button_text)}</a>` : ""}

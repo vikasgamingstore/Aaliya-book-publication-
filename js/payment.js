@@ -254,7 +254,7 @@ function buildUpiLink(upiId, payeeName, amount, note) {
   const p = new URLSearchParams();
   p.set("pa", upiId);                       // payee UPI ID
   p.set("pn", payeeName || "Aaliya Book Publication");
-  p.set("am", Number(amount).toFixed(2));   // exact amount — app me pehle se bhar jaata hai
+  p.set("am", Number(amount).toFixed(2));   // exact amount — pre-filled in the UPI app
   p.set("cu", "INR");
   if (note) p.set("tn", note);
   return "upi://pay?" + p.toString();
@@ -276,7 +276,7 @@ async function renderDynamicQr() {
   holder.innerHTML = "";
 
   if (!cs?.upi_id) {
-    // UPI ID set nahi hai — admin ki uploaded static QR dikha dete hain
+    // No UPI ID is set - show the static QR uploaded by the admin
     holder.innerHTML = '<p class="field-hint">UPI details are not set up yet. Please contact us on WhatsApp.</p>';
     if (payBtn) payBtn.style.display = "none";
     return;
