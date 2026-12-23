@@ -28,7 +28,7 @@ async function handleAdminLogin(e) {
   const { data: profile } = await supabaseClient.from("profiles").select("is_admin, is_blocked").eq("id", data.user.id).single();
   if (!profile?.is_admin || profile?.is_blocked) {
     await recordLoginAttempt({ userId: data.user.id, email, success: false, isAdmin: true });
-    msg.textContent = "यह अकाउंट एडमिन नहीं है।";
+    msg.textContent = "This account is not an admin.";
     msg.classList.add("error");
     await supabaseClient.auth.signOut();
     return;
@@ -45,7 +45,7 @@ async function handleForgotPassword() {
   const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
   const msg = document.getElementById("ad-msg");
   if (msg) {
-    msg.textContent = error ? error.message : "Password reset link email par bhej diya.";
+    msg.textContent = error ? error.message : "Password reset link sent by email.";
     msg.className = "form-msg " + (error ? "error" : "ok");
   }
 }
@@ -197,7 +197,7 @@ async function handleProfileSave(e) {
   fields.forEach(k => { if (f[k]) updates[k] = f[k].value.trim() || null; });
 
   const { error } = await supabaseClient.from("company_settings").update(updates).eq("id", 1);
-  msg.textContent = error ? error.message : "कंपनी प्रोफ़ाइल सेव हो गई।";
+  msg.textContent = error ? error.message : "Company profile saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
@@ -210,12 +210,12 @@ async function handleSettingsSave(e) {
   fields.forEach(k => { if (f[k]) updates[k] = f[k].value.trim() || null; });
 
   const { error } = await supabaseClient.from("company_settings").update(updates).eq("id", 1);
-  msg.textContent = error ? error.message : "सेटिंग्स सेव हो गईं — वेबसाइट पर तुरंत दिखेंगी।";
+  msg.textContent = error ? error.message : "Settings saved. They will show on the website immediately.";
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
 
-// Image ko chhota kar ke data URI banata hai (koi storage/URL ki zaroorat nahi)
+// Shrinks the image and converts it to a data URI (no storage or URL needed)
 function compressImage(file, maxSize, quality) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -270,7 +270,7 @@ async function handlePopupSave(e) {
   updates.popup_show_once = f.popup_show_once.checked;
 
   const { error } = await supabaseClient.from("company_settings").update(updates).eq("id", 1);
-  msg.textContent = error ? error.message : "पॉपअप सेव हो गया — वेबसाइट पर तुरंत दिखेगा।";
+  msg.textContent = error ? error.message : "Popup saved. It will show on the website immediately.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error && typeof logActivity === "function") logActivity("Popup updated", updates.popup_title || "");
 }
@@ -297,14 +297,14 @@ async function handlePopupImage(e) {
 
 // ---------- Admin: customer ka password badlein ----------
 async function adminChangePassword(userId, name) {
-  const pw = prompt(`${name || "Customer"} — नया पासवर्ड डालिए (कम से कम 8 अक्षर):`);
+  const pw = prompt(`${name || "Customer"} — enter a new password (at least 8 characters):`);
   if (pw === null) return;
-  if (pw.trim().length < 8) { alert("पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।"); return; }
+  if (pw.trim().length < 8) { alert("Password must be at least 8 characters."); return; }
 
   const { data, error } = await supabaseClient.rpc("admin_set_password", {
     target_user: userId, new_password: pw.trim(),
   });
-  if (error) { alert("पासवर्ड नहीं बदला: " + error.message); return; }
+  if (error) { alert("Password was not changed: " + error.message); return; }
   alert(`Password has been changed.\nLogin email: ${data}\nNew password: ${pw.trim()}\n\nPlease share these details with the customer.`);
   if (typeof logActivity === "function") logActivity("Customer password changed", name || userId);
 }
@@ -350,7 +350,7 @@ async function handleProjectCreate(e) {
     instructions: f.instructions.value.trim(),
     image_url: f.image_url.value.trim() || null,
   });
-  msg.textContent = error ? error.message : "प्रोजेक्ट जुड़ गया।";
+  msg.textContent = error ? error.message : "Project added.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadProjectsTable(); loadOverviewStats(); logActivity("Project added", f.project_name.value.trim()); }
 }
@@ -388,7 +388,7 @@ function renderRegistrationsTable(regs) {
       <td><span class="status-badge status-${escHtml(r.status)}">${escHtml(r.status)}</span></td>
       <td><span class="status-badge status-${escHtml(r.project_status)}">${escHtml(r.project_status.replace(/_/g," "))}</span></td>
       <td>${r.deadline || "—"}</td>
-      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
+      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">Manage</button></td>
     </tr>`).join("");
 }
 
@@ -423,7 +423,7 @@ async function openRegDetail(id) {
       <div><span>Registration UTR</span><strong>${escHtml(r.registration_utr || "—")}</strong></div>
     </div>
     <div style="margin:-6px 0 16px">
-      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${r.customer_id}', '${escHtml((cust.full_name || '').replace(/'/g, ''))}')">कस्टमर का पासवर्ड रीसेट करें</button>
+      <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${r.customer_id}', '${escHtml((cust.full_name || '').replace(/'/g, ''))}')">Reset customer password</button>
     </div>
 
     <div class="fieldset-title">1. Registration Approval</div>
@@ -434,7 +434,7 @@ async function openRegDetail(id) {
         <option value="rejected" ${r.status==='rejected'?'selected':''}>Rejected</option>
       </select>
     </div>
-    <p class="field-hint">Approve karne par Registration ID aur Invoice No. automatically generate ho jayega.</p>
+    <p class="field-hint">When you approve, the Registration ID and Invoice No. are generated automatically.</p>
 
     <div class="fieldset-title">2. Registration Fee Payment Verification</div>
     <div class="info-grid" style="margin-bottom:10px">
@@ -452,7 +452,7 @@ async function openRegDetail(id) {
           <option value="rejected" ${r.registration_payment_status==='rejected'?'selected':''}>Rejected</option>
         </select>
       </div>
-      <div class="field"><input type="text" id="f-payment-remarks" placeholder="Remarks (agar reject kiya)" value="${escHtml(r.payment_remarks || '')}"></div>
+      <div class="field"><input type="text" id="f-payment-remarks" placeholder="Remarks (if rejected)" value="${escHtml(r.payment_remarks || '')}"></div>
     </div>
 
     <div class="fieldset-title">3. Advance Payment (50%)</div>
@@ -625,7 +625,7 @@ async function saveRegDetail(id) {
   if (updates.final_status === "approved") updates.final_approved_at = new Date().toISOString();
 
   const { error } = await supabaseClient.from("registrations").update(updates).eq("id", id);
-  msg.textContent = error ? error.message : "बदलाव सेव हो गए।";
+  msg.textContent = error ? error.message : "Changes saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { logActivity("Registration updated", `${updates.status} / ${updates.project_status}`); loadRegistrationsTable(); loadOverviewStats(); loadInvoicesTable(); loadPaymentsTab(); loadCourierTab(); loadProjectHistory(); }
 }
@@ -649,7 +649,7 @@ async function loadCourierTab() {
       <td>${escHtml(r.courier_company_name || "—")}</td>
       <td>${escHtml(r.courier_out_tracking || "—")}</td>
       <td><span class="status-badge status-${escHtml(r.courier_out_status)}">${escHtml(r.courier_out_status.replace(/_/g," "))}</span></td>
-      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
+      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">Manage</button></td>
     </tr>`).join("") : `<tr><td colspan="7">No outgoing parcels.</td></tr>`;
 
   // Delivered
@@ -670,7 +670,7 @@ async function loadCourierTab() {
       <td>${escHtml(r.projects?.project_name) || "—"}</td>
       <td><span class="status-badge status-${escHtml(r.pickup_status)}">${escHtml(r.pickup_status.replace(/_/g," "))}</span></td>
       <td>${escHtml(r.pickup_tracking || "—")}</td>
-      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">मैनेज</button></td>
+      <td><button class="btn btn-outline btn-sm" onclick="openRegDetail('${r.id}')">Manage</button></td>
     </tr>`).join("") : `<tr><td colspan="5">No active pickup requests.</td></tr>`;
 
   // Returned / received
@@ -727,7 +727,7 @@ async function loadPaymentQueue() {
       <td>${escHtml(r.projects?.project_name) || "—"}</td>
       <td><strong>₹${r.projects?.registration_fee || 0}</strong><br><small style="color:var(--text-muted)">expected</small></td>
       <td>${escHtml(r.registration_utr || "—")}</td>
-      <td>${r.payment_screenshot_url ? `<a href="#" onclick="openSecureFile(event, '${escHtml(r.payment_screenshot_url)}')">देखें</a>` : "—"}</td>
+      <td>${r.payment_screenshot_url ? `<a href="#" onclick="openSecureFile(event, '${escHtml(r.payment_screenshot_url)}')">View</a>` : "—"}</td>
       <td><span class="status-badge status-${escHtml(r.registration_payment_status)}">${escHtml(r.registration_payment_status.replace(/_/g," "))}</span></td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="quickPaymentAction('${r.id}','approved')">Approve</button>
@@ -830,11 +830,11 @@ function renderCustomersTable(list) {
       <td>${escHtml(c.full_name || "—")}<br><small>${c.customer_id || ""}</small></td>
       <td>${escHtml(c.mobile || "—")}</td>
       <td>${escHtml((c.address || "—").slice(0, 40))}</td>
-      <td>${c.reg_count} <button class="btn btn-outline btn-sm" onclick="viewCustomer('${c.id}')" style="margin-left:8px">देखें</button></td>
+      <td>${c.reg_count} <button class="btn btn-outline btn-sm" onclick="viewCustomer('${c.id}')" style="margin-left:8px">View</button></td>
       <td>
-        <span class="status-badge ${c.is_blocked ? 'status-rejected' : 'status-approved'}">${c.is_blocked ? "ब्लॉक" : "एक्टिव"}</span>
-        <button class="btn btn-outline btn-sm" onclick="toggleBlockCustomer('${c.id}', ${!c.is_blocked})" style="margin-left:6px">${c.is_blocked ? "अनब्लॉक" : "ब्लॉक"}</button>
-        <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${escHtml((c.full_name || '').replace(/'/g, ''))}')" style="margin-left:6px">पासवर्ड रीसेट</button>
+        <span class="status-badge ${c.is_blocked ? 'status-rejected' : 'status-approved'}">${c.is_blocked ? "Blocked" : "Active"}</span>
+        <button class="btn btn-outline btn-sm" onclick="toggleBlockCustomer('${c.id}', ${!c.is_blocked})" style="margin-left:6px">${c.is_blocked ? "Unblock" : "Block"}</button>
+        <button class="btn btn-outline btn-sm" onclick="adminChangePassword('${c.id}', '${escHtml((c.full_name || '').replace(/'/g, ''))}')" style="margin-left:6px">Reset password</button>
       </td>
     </tr>`).join("");
 }
@@ -934,7 +934,7 @@ async function handleSeoSave(e) {
     seo_keywords: f.seo_keywords.value.trim(),
     updated_at: new Date().toISOString(),
   }).eq("id", 1);
-  msg.textContent = error ? error.message : "SEO सेटिंग्स सेव हो गईं।";
+  msg.textContent = error ? error.message : "SEO settings saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) logActivity("SEO settings updated", f.seo_title.value.trim());
 }
@@ -970,7 +970,7 @@ async function handleTestimonialCreate(e) {
     rating: parseInt(f.rating.value, 10),
     display_order: parseInt(f.display_order.value || 0, 10),
   });
-  msg.textContent = error ? error.message : "रिव्यू जुड़ गया।";
+  msg.textContent = error ? error.message : "Review added.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadTestimonialsTable(); logActivity("Review added", f.customer_name.value); }
 }
@@ -1012,7 +1012,7 @@ async function handleFaqCreate(e) {
     answer: f.answer.value.trim(),
     display_order: parseInt(f.display_order.value || 0, 10),
   });
-  msg.textContent = error ? error.message : "FAQ जुड़ गया।";
+  msg.textContent = error ? error.message : "FAQ added.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadFaqsTable(); }
 }
@@ -1115,7 +1115,7 @@ async function createBackup() {
     note: note || null,
   });
 
-  msg.textContent = `Backup download ho gaya — ${total} records.`;
+  msg.textContent = `Backup downloaded — ${total} records.`;
   msg.className = "form-msg ok";
   document.getElementById("backup-note").value = "";
   logActivity("Backup created", `${total} records`);
@@ -1209,7 +1209,7 @@ async function handleContentSave(e) {
   const keys = ["homepage_hero_text", "about_us", "work_process", "faq", "terms_conditions", "privacy_policy", "refund_policy", "contact_page", "data_protection_policy"];
   const rows = keys.map(k => ({ content_key: k, content_value: f[k].value, updated_at: new Date().toISOString() }));
   const { error } = await supabaseClient.from("site_content").upsert(rows);
-  msg.textContent = error ? error.message : "कंटेंट सेव हो गया — वेबसाइट पर तुरंत दिखेगा।";
+  msg.textContent = error ? error.message : "Content saved. It will show on the website immediately.";
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
@@ -1229,7 +1229,7 @@ async function handleNotifySend(e) {
     type: f.type.value,
     message: f.message.value.trim(),
   });
-  msg.textContent = error ? error.message : "Notification bhej diya.";
+  msg.textContent = error ? error.message : "Notification sent.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadNotificationsTable(); }
 }

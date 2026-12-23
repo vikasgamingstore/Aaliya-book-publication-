@@ -76,7 +76,7 @@ async function handleWhatsappSettingsSave(e) {
     whatsapp_auto_reply: f.whatsapp_auto_reply.value.trim(),
     updated_at: new Date().toISOString(),
   }).eq("id", 1);
-  msg.textContent = error ? error.message : "व्हाट्सएप सेटिंग्स सेव हो गईं।";
+  msg.textContent = error ? error.message : "WhatsApp settings saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error && typeof logActivity === "function") logActivity("WhatsApp settings updated", "");
 }
@@ -163,7 +163,7 @@ function openEnquiryDetail(id) {
 
     <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-primary" onclick="saveEnquiryDetail('${en.id}')">Save Changes</button>
-      <a class="btn btn-outline" target="_blank" href="https://wa.me/${escHtml(en.mobile.replace(/[^0-9]/g,""))}?text=${encodeURIComponent("Namaste " + en.full_name + ", Aaliya Book Publication se baat kar rahe hain.")}">WhatsApp</a>
+      <a class="btn btn-outline" target="_blank" href="https://wa.me/${escHtml(en.mobile.replace(/[^0-9]/g,""))}?text=${encodeURIComponent("Hello " + en.full_name + ", this is Aaliya Book Publication following up on your enquiry.")}">WhatsApp</a>
     </div>
     <div id="enq-save-msg" class="form-msg"></div>`;
 
@@ -197,7 +197,7 @@ async function saveEnquiryDetail(id) {
     updated_at: new Date().toISOString(),
   };
   const { error } = await supabaseClient.from("enquiries").update(updates).eq("id", id);
-  msg.textContent = error ? error.message : "बदलाव सेव हो गए।";
+  msg.textContent = error ? error.message : "Changes saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { if (typeof logActivity === "function") logActivity("Enquiry updated", updates.status); loadEnquiries(); loadCrmStats(); }
 }
@@ -320,7 +320,7 @@ async function saveTicketDetail(id) {
     assigned_to: document.getElementById("ticket-assignee").value || null,
   };
   const { error } = await supabaseClient.from("support_tickets").update(updates).eq("id", id);
-  msg.textContent = error ? error.message : "सेव हो गया।";
+  msg.textContent = error ? error.message : "Saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { if (typeof logActivity === "function") logActivity("Ticket updated", updates.status); loadTicketsAdmin(); loadCrmStats(); }
 }

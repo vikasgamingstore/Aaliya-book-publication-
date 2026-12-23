@@ -504,7 +504,7 @@ async function runBulkAction() {
     if (dmModule === "customers") { alert("Status update only works on the projects, payments and courier modules."); return; }
     const field = prompt("Which field do you want to update?\n\nproject_status / registration_payment_status / advance_status / final_status / courier_out_status / pickup_status / quality_status", "project_status");
     if (!field) return;
-    const value = prompt(`"${field}" ki nayi value kya rakhein?`);
+    const value = prompt(`Enter the new value for "${field}":`);
     if (!value) return;
     const { data, error } = await supabaseClient.rpc("bulk_update_registrations", {
       ids: ids, field_name: field.trim(), new_value: value.trim(),
@@ -524,7 +524,7 @@ async function runBulkAction() {
     if (!staff || staff.length === 0) { alert("No active staff members."); return; }
 
     const list = staff.map((s, i) => `${i + 1}. ${escHtml(s.full_name || "Staff")}`).join("\n");
-    const pick = prompt(`Kis staff ko assign karein?\n\n${list}\n\nNumber likhiye:`);
+    const pick = prompt(`Which staff member should this be assigned to?\n\n${list}\n\nEnter the number:`);
     const idx = parseInt(pick, 10) - 1;
     if (isNaN(idx) || !staff[idx]) return;
 
@@ -709,7 +709,7 @@ function applySavedFilter() {
 }
 
 async function saveCurrentFilter() {
-  const name = prompt("Is filter ka naam kya rakhein?");
+  const name = prompt("What should this filter be called?");
   if (!name) return;
 
   const { data: { session } } = await supabaseClient.auth.getSession();
@@ -720,7 +720,7 @@ async function saveCurrentFilter() {
     filter_json: collectFilters(),
   });
 
-  alert(error ? error.message : "फ़िल्टर सेव हो गया।");
+  alert(error ? error.message : "Filter saved.");
   if (!error) loadSavedFilters();
 }
 

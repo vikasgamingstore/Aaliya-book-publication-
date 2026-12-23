@@ -81,7 +81,7 @@ async function handleBannerCreate(e) {
     end_date: f.end_date.value || null,
     display_order: parseInt(f.display_order.value || 0, 10),
   });
-  msg.textContent = error ? error.message : "बैनर जुड़ गया — होमपेज पर दिखेगा।";
+  msg.textContent = error ? error.message : "Banner added. It will show on the homepage.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadBanners(); loadMarketingStats(); if (typeof logActivity === "function") logActivity("Banner added", f.title.value); }
 }
@@ -135,7 +135,7 @@ async function handleCouponCreate(e) {
   });
   msg.textContent = error
     ? (error.code === "23505" ? "This coupon code already exists." : error.message)
-    : "कूपन बन गया।";
+    : "Coupon created.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadCoupons(); loadMarketingStats(); if (typeof logActivity === "function") logActivity("Coupon created", f.code.value); }
 }
@@ -225,7 +225,7 @@ async function handleRewardGrant(e) {
     amount: parseFloat(f.amount.value || 0),
     expiry_date: f.expiry_date.value || null,
   });
-  msg.textContent = error ? error.message : "रिवॉर्ड दे दिया गया — कस्टमर के डैशबोर्ड पर दिखेगा।";
+  msg.textContent = error ? error.message : "Reward given. It will show on the customer's dashboard.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); if (typeof logActivity === "function") logActivity("Reward granted", f.title.value); }
 }
@@ -267,16 +267,16 @@ async function handleCampaignCreate(e) {
     end_date: f.end_date.value || null,
     created_by: session?.user?.id,
   });
-  msg.textContent = error ? error.message : "कैम्पेन सेव हो गया। भेजने के लिए 'Send Now' दबाइए।";
+  msg.textContent = error ? error.message : "Campaign saved. Click 'Send Now' to send it.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadCampaigns(); }
 }
 
 async function sendCampaign(id) {
-  if (!confirm("Ye campaign ab bhej dein? Sabhi target customers ko notification jayega.")) return;
+  if (!confirm("Send this campaign now? All target customers will receive a notification.")) return;
   const { data, error } = await supabaseClient.rpc("send_campaign", { campaign_id: id });
   if (error) { alert(error.message); return; }
-  alert(`Campaign ${data ?? 0} customers ko bhej diya gaya.`);
+  alert(`Campaign sent to ${data ?? 0} customers.`);
   if (typeof logActivity === "function") logActivity("Campaign sent", `${data ?? 0} recipients`);
   loadCampaigns(); loadMarketingStats();
 }

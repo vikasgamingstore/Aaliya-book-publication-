@@ -253,7 +253,7 @@ async function runImport() {
   msg.textContent = "Import in progress..."; msg.className = "form-msg";
 
   if (!importRows.length) { msg.textContent = "Please choose a CSV file first."; msg.className = "form-msg error"; return; }
-  if (!confirm(`${importRows.length} rows import karni hain?`)) { msg.textContent = ""; return; }
+  if (!confirm(`Import ${importRows.length} rows?`)) { msg.textContent = ""; return; }
 
   const rpc = type === "projects" ? "import_projects" : "import_customer_updates";
   const { data, error } = await supabaseClient.rpc(rpc, { rows_json: importRows });
@@ -336,7 +336,7 @@ async function handleBackupSettingsSave(e) {
     backup_frequency: f.backup_frequency.value,
     updated_at: new Date().toISOString(),
   }).eq("id", 1);
-  msg.textContent = error ? error.message : "बैकअप सेटिंग्स सेव हो गईं।";
+  msg.textContent = error ? error.message : "Backup settings saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
@@ -376,7 +376,7 @@ async function createFullBackup() {
   });
   await supabaseClient.from("automation_settings").update({ last_backup_at: new Date().toISOString() }).eq("id", 1);
 
-  msg.textContent = `Backup download ho gaya — ${total} records, ${tables.length} tables.`;
+  msg.textContent = `Backup downloaded — ${total} records, ${tables.length} tables.`;
   msg.className = "form-msg ok";
   if (typeof logActivity === "function") logActivity("Full backup created", `${total} records`);
   loadBackupSettings();

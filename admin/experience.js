@@ -109,7 +109,7 @@ async function saveTranslation(id) {
     .update({ value, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) { alert(error.message); return; }
   if (typeof logActivity === "function") logActivity("Translation updated", id);
-  alert("सेव हो गया।");
+  alert("Saved.");
 }
 
 async function deleteTranslation(id) {
@@ -132,7 +132,7 @@ async function handleTranslationCreate(e) {
   });
   msg.textContent = error
     ? (error.code === "23505" ? "A translation for this key already exists in this language." : error.message)
-    : "ट्रांसलेशन जुड़ गया।";
+    : "Translation added.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadTranslationsAdmin(); }
 }
@@ -152,7 +152,7 @@ async function handleChatSettingsSave(e) {
   const { error } = await supabaseClient.from("company_settings")
     .update({ chat_welcome_message: e.target.chat_welcome_message.value.trim(), updated_at: new Date().toISOString() })
     .eq("id", 1);
-  msg.textContent = error ? error.message : "वेलकम मैसेज सेव हो गया।";
+  msg.textContent = error ? error.message : "Welcome message saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
 }
 
@@ -186,7 +186,7 @@ async function handleChatFaqCreate(e) {
     keywords: f.keywords.value.trim() || null,
     display_order: parseInt(f.display_order.value || 0, 10),
   });
-  msg.textContent = error ? error.message : "सवाल-जवाब जुड़ गया — चैट असिस्टेंट में दिखेगा।";
+  msg.textContent = error ? error.message : "Q&A added. It will show in the chat assistant.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadChatFaqsAdmin(); }
 }
@@ -233,7 +233,7 @@ async function handleHelpArticleCreate(e) {
     content: f.content.value,
     display_order: parseInt(f.display_order.value || 0, 10),
   });
-  msg.textContent = error ? error.message : "आर्टिकल जुड़ गया — हेल्प सेंटर में दिखेगा।";
+  msg.textContent = error ? error.message : "Article added. It will show in the Help Center.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadHelpArticlesAdmin(); }
 }
@@ -276,7 +276,7 @@ async function handleOnboardingCreate(e) {
     title: f.title.value.trim(),
     description: f.description.value.trim(),
   });
-  msg.textContent = error ? error.message : "स्टेप जुड़ गया।";
+  msg.textContent = error ? error.message : "Step added.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error) { f.reset(); loadOnboardingAdmin(); }
 }

@@ -41,7 +41,7 @@ async function handleAutomationSave(e) {
   updates.reminder_days_before = parseInt(f.reminder_days_before.value || 3, 10);
 
   const { error } = await supabaseClient.from("automation_settings").update(updates).eq("id", 1);
-  msg.textContent = error ? error.message : "ऑटोमेशन सेटिंग्स सेव हो गईं।";
+  msg.textContent = error ? error.message : "Automation settings saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   if (!error && typeof logActivity === "function") logActivity("Automation settings updated", "");
 }
