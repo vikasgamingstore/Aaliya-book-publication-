@@ -293,7 +293,7 @@ function renderRegistrationCard(r) {
       <div><span>Advance (50%)</span><strong class="status-badge status-${escHtml(r.advance_status)}">${escHtml(r.advance_status)} — ${fmtMoney(p.advance_payment)}</strong></div>
       <div><span>Final (50%)</span><strong class="status-badge status-${escHtml(r.final_status)}">${escHtml(r.final_status)} — ${fmtMoney(p.final_payment)}</strong></div>
     </div>
-    ${(r.registration_payment_status === 'pending' && r.razorpay_order_id) ? `<p class="form-msg ok" style="margin-bottom:10px"><strong>Already paid?</strong> Your payment is being confirmed. Your registration ID appears automatically within a minute. Please do not pay again. This page refreshes on its own.</p>` : ""}
+    ${(r.registration_payment_status === 'pending' && r.razorpay_order_id) ? `<p class="form-msg ok" style="margin-bottom:10px"><strong>Already paid?</strong> Your payment is being confirmed. Your registration ID appears automatically within a minute. Please do not pay again. This page updates automatically.</p>` : ""}
     ${(r.registration_payment_status === 'pending' || r.registration_payment_status === 'rejected') ? `<a href="payment.html?reg=${r.id}" class="btn btn-brass btn-sm" style="margin-bottom:10px">Pay Registration Fee</a>` : ""}
     ${r.registration_payment_status === 'rejected' && r.payment_remarks ? `<p class="form-msg error">Payment rejected: ${escHtml(r.payment_remarks)}</p>` : ""}
     <div class="fieldset-title">Payment History</div>
@@ -1213,16 +1213,37 @@ async function sendTicketReply(e, ticketId) {
 }
 
 
-// ---------- Auto-refresh while a Razorpay payment is being confirmed ----------
+// ---------- Confirming a Razorpay payment (no page reloads) ----------
 // A customer may close the UPI app right after paying. The server confirms the payment in the background
-// (webhook), so we re-check every 10 seconds for a short while instead of asking the customer to refresh.
+// (webhook). We quietly check the status every 10 seconds for about 2 minutes. The page is NEVER reloaded,
+// so nothing the customer is typing is lost. We only refresh the project section once, when the status
+// has really changed, and never while the customer has text typed into a form.
+let _payWatchTimer = null;
+let _payWatchTicks = 0;
+
+function customerHasTypedText() {
+  const fields = document.querySelectorAll(
+    '#app-project textarea, #app-project input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), #app-payments textarea, #app-payments input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
+  );
+  return Array.from(fields).some(f => (f.value || "").trim() !== "");
+}
+
 function watchPendingRazorpayPayment(regs) {
   try {
-    const waiting = (regs || []).some(r => r.registration_payment_status === "pending" && r.razorpay_order_id);
-    const key = "abp_confirm_reloads";
-    if (!waiting) { sessionStorage.removeItem(key); return; }
-    const n = Number(sessionStorage.getItem(key) || 0);
-    if (n >= 8) return;
-    setTimeout(() => { sessionStorage.setItem(key, String(n + 1)); window.location.reload(); }, 10000);
-  } catch (e) { /* storage blocked: ignore */ }
+    clearTimeout(_payWatchTimer);
+    const waiting = (regs || []).filter(r => r.registration_payment_status === "pending" && r.razorpay_order_id);
+    if (!waiting.length) { _payWatchTicks = 0; return; }
+    if (_payWatchTicks >= 12) return;               // stop after about 2 minutes
+    _payWatchTimer = setTimeout(async () => {
+      _payWatchTicks++;
+      try {
+        const { data } = await supabaseClient
+          .from("registrations").select("id, registration_payment_status")
+          .in("id", waiting.map(r => r.id));
+        const changed = (data || []).some(r => r.registration_payment_status !== "pending");
+        if (changed && !customerHasTypedText()) { _payWatchTicks = 0; await loadRegistrations(); return; }
+      } catch (e) { /* network hiccup: try again on the next tick */ }
+      watchPendingRazorpayPayment(regs);
+    }, 10000);
+  } catch (e) { /* ignore */ }
 }
