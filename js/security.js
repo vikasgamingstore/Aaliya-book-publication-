@@ -153,3 +153,49 @@ async function logoutEverywhere() {
   const { error } = await supabaseClient.auth.signOut({ scope: "global" });
   return error;
 }
+
+
+// ============================================================
+// XSS safety net — every innerHTML / insertAdjacentHTML write is cleaned.
+// Removes scripts/iframes/etc., inline event handlers (except our own onclick/onchange), and javascript: links.
+// (User text is also escaped with escHtml() where templates are built; this is a second layer.)
+// ============================================================
+(function () {
+  if (window.__abpHtmlGuard) return;
+  window.__abpHtmlGuard = true;
+  const KEEP_ON = new Set(["onclick", "onchange"]);
+  const BAD_TAGS = "script,iframe,frame,frameset,object,embed,applet,base,meta,link";
+  const URL_ATTRS = new Set(["href", "src", "xlink:href", "action", "formaction", "data", "poster"]);
+
+  const desc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  const rawSetHtml = desc && desc.set;        // the browser's original setter (the patched one would loop forever)
+
+  function cleanHtml(html) {
+    const t = document.createElement("template");
+    if (rawSetHtml) rawSetHtml.call(t, html); else t.innerHTML = html;   // template content is inert: nothing runs or loads while parsing
+    t.content.querySelectorAll(BAD_TAGS).forEach(n => n.remove());
+    t.content.querySelectorAll("*").forEach(el => {
+      Array.from(el.attributes).forEach(a => {
+        const name = a.name.toLowerCase();
+        const val = (a.value || "").replace(/[\u0000-\u0020\u00a0]+/g, "").toLowerCase();
+        if (name.startsWith("on") && !KEEP_ON.has(name)) el.removeAttribute(a.name);
+        else if (name === "srcdoc") el.removeAttribute(a.name);
+        else if (URL_ATTRS.has(name) && (val.startsWith("javascript:") || val.startsWith("vbscript:") || (val.startsWith("data:text/html")))) el.removeAttribute(a.name);
+      });
+    });
+    return t.innerHTML;
+  }
+
+  if (desc && desc.set) {
+    Object.defineProperty(Element.prototype, "innerHTML", {
+      configurable: true,
+      enumerable: desc.enumerable,
+      get: desc.get,
+      set(v) { desc.set.call(this, typeof v === "string" ? cleanHtml(v) : v); },
+    });
+  }
+  const origInsert = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function (pos, html) {
+    return origInsert.call(this, pos, typeof html === "string" ? cleanHtml(html) : html);
+  };
+})();
