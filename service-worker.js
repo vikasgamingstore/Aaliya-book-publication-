@@ -3,7 +3,7 @@
 // Offline-ready app shell + fast loading on slow connections
 // ============================================================
 
-const CACHE_VERSION = "abp-v3";
+const CACHE_VERSION = "abp-v4";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -15,13 +15,12 @@ const APP_SHELL = [
   "/help.html",
   "/css/style.css",
   "/js/main.js",
-  "/js/auth.js",
   "/js/dashboard.js",
   "/js/security.js",
   "/js/landing.js",
   "/js/payment.js",
   "/js/apply.js",
-  "/js/i18n.js",
+  "/js/otp-login.js",
   "/js/chat.js",
   "/js/supabase-config.js",
   "/manifest.json",
@@ -90,7 +89,7 @@ self.addEventListener("fetch", event => {
 
 // Show a notification pushed from the server (if push is configured later)
 self.addEventListener("push", event => {
-  let payload = { title: "Aaliya Book Publication", body: "Aapke project mein naya update hai." };
+  let payload = { title: "Aaliya Book Publication", body: "You have a new update on your project." };
   try { if (event.data) payload = { ...payload, ...event.data.json() }; } catch (e) {}
 
   event.waitUntil(
