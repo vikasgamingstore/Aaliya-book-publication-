@@ -1462,3 +1462,17 @@ footer .socials, .footer-grid .socials { justify-content: flex-start !important;
 }
 .step-pill.done { background: #E3F5EE; color: var(--green-ok); }
 .step-pill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+/* Support assistant layout fix */
+.chat-widget { display: none; max-height: min(78vh, 600px); }
+.chat-widget.open { display: flex; }
+.chat-widget .chat-body { min-height: 110px; }
+.chat-widget .chat-suggestions { flex-shrink: 0; max-height: 32vh; overflow-y: auto; }
+.chat-widget .chat-chip { max-width: 100%; white-space: normal; line-height: 1.35; }
+.chat-widget .chat-input-row { flex-shrink: 0; align-items: center; }
+.chat-widget .chat-input-row input { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; }
+.chat-widget .chat-input-row .btn { flex: 0 0 auto; width: auto; white-space: nowrap; }
+@media (max-width: 520px) {
+  .chat-widget { width: calc(100vw - 24px); max-width: none; right: 12px; max-height: min(74vh, 560px); }
+  .chat-widget .chat-suggestions { max-height: 30vh; }
+}
