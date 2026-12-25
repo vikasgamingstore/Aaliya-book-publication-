@@ -88,7 +88,7 @@ function addChatMessage(text, who) {
 
 function renderSuggestions() {
   const box = document.getElementById("chat-suggestions");
-  box.innerHTML = chatFaqs.slice(0, 5).map(f =>
+  box.innerHTML = chatFaqs.slice(0, 6).map(f =>
     `<button type="button" class="chat-chip" data-faq="${f.id}">${escHtml(f.question)}</button>`
   ).join("");
 
