@@ -92,6 +92,7 @@ async function guardAndLoad() {
   loadRewards();
   loadAddressForm();
   loadPayoutForm();
+  initDrafts();
   loadOnboarding();
   await loadRegistrations();
   loadProjectPlans();
@@ -936,7 +937,7 @@ async function handlePayoutSave(e) {
   const { error } = await supabaseClient.from("profiles").update(updates).eq("id", currentUser.id);
   msg.textContent = error ? error.message : "Salary payment details saved.";
   msg.className = "form-msg " + (error ? "error" : "ok");
-  if (!error) { Object.assign(currentProfile, updates); renderPayoutReminder(registrationsCache); }
+  if (!error) { clearDraft("payout-form"); Object.assign(currentProfile, updates); renderPayoutReminder(registrationsCache); }
 }
 
 async function handlePayoutClear() {
@@ -946,7 +947,7 @@ async function handlePayoutClear() {
   const { error } = await supabaseClient.from("profiles").update(updates).eq("id", currentUser.id);
   msg.textContent = error ? error.message : "All salary payment details deleted.";
   msg.className = "form-msg " + (error ? "error" : "ok");
-  if (!error) { Object.assign(currentProfile, updates); loadPayoutForm(); renderPayoutReminder(registrationsCache); }
+  if (!error) { clearDraft("payout-form"); Object.assign(currentProfile, updates); loadPayoutForm(); renderPayoutReminder(registrationsCache); }
 }
 
 // Home reminder: the 50% advance cannot be sent without payout details
@@ -994,6 +995,7 @@ async function handleAddressSave(e) {
   if (error) { msg.textContent = error.message; msg.className = "form-msg error"; return; }
   currentProfile.address = address; currentProfile.courier_address = courier;
   msg.className = "form-msg ok";
+  clearDraft("address-form");
   const pending = sessionStorage.getItem("abp-pending-project");
   msg.innerHTML = "Address saved." + (pending ? ' <a href="#project" style="font-weight:700">Continue to Project Plans →</a>' : "");
 }
@@ -1004,7 +1006,7 @@ async function handleAddressDelete() {
   const { error } = await supabaseClient.from("profiles").update({ address: null, courier_address: null }).eq("id", currentUser.id);
   msg.textContent = error ? error.message : "Address deleted.";
   msg.className = "form-msg " + (error ? "error" : "ok");
-  if (!error) { currentProfile.address = null; currentProfile.courier_address = null; loadAddressForm(); }
+  if (!error) { clearDraft("address-form"); currentProfile.address = null; currentProfile.courier_address = null; loadAddressForm(); }
 }
 
 // ---------- Project Plans (same plans as the landing page) + Apply ----------
@@ -1119,7 +1121,7 @@ async function handleEnquiry(e) {
   });
   msg.textContent = error ? error.message : "Enquiry sent — the admin will reply soon.";
   msg.className = "form-msg " + (error ? "error" : "ok");
-  if (!error) f.reset();
+  if (!error) { f.reset(); clearDraft("enquiry-form"); }
 }
 
 // ---------- Support tickets ----------
@@ -1146,7 +1148,7 @@ async function handleTicketCreate(e) {
   msg.textContent = error ? error.message : "Ticket created — our team will respond soon.";
   msg.className = "form-msg " + (error ? "error" : "ok");
   restoreBtn();
-  if (!error) { f.reset(); loadMyTickets(); }
+  if (!error) { f.reset(); clearDraft("ticket-form"); loadMyTickets(); }
 }
 
 async function loadMyTickets() {
@@ -1221,11 +1223,16 @@ async function sendTicketReply(e, ticketId) {
 let _payWatchTimer = null;
 let _payWatchTicks = 0;
 
+// Real typing (not values filled in by the page) is tracked through "input" events, which only fire for user input.
+let _lastTypedAt = 0;
+document.addEventListener("input", (e) => {
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) _lastTypedAt = Date.now();
+}, true);
+
 function customerHasTypedText() {
-  const fields = document.querySelectorAll(
-    '#app-project textarea, #app-project input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), #app-payments textarea, #app-payments input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])'
-  );
-  return Array.from(fields).some(f => (f.value || "").trim() !== "");
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return true;          // a field is open right now
+  return Date.now() - _lastTypedAt < 5 * 60 * 1000;                              // typed anything in the last 5 minutes
 }
 
 function watchPendingRazorpayPayment(regs) {
@@ -1246,4 +1253,56 @@ function watchPendingRazorpayPayment(regs) {
       watchPendingRazorpayPayment(regs);
     }, 10000);
   } catch (e) { /* ignore */ }
+}
+
+
+// ---------- Form drafts: what a customer has typed is never lost ----------
+// Whatever the customer types in these forms is kept in this browser tab (sessionStorage) while they type, and is
+// put back automatically if the page is ever reloaded or re-drawn. It is cleared once the form is saved successfully.
+const ABP_DRAFT_FORMS = ["address-form", "payout-form", "ticket-form", "enquiry-form"];
+
+function draftKey(formId) { return "abp-draft:" + (currentUser ? currentUser.id : "u") + ":" + formId; }
+
+function draftFields(form) {
+  return Array.from(form.elements).filter(el =>
+    el.name && !["password", "file", "hidden", "submit", "button"].includes(el.type) && !/qr_url/.test(el.name));
+}
+
+function saveDraft(form) {
+  try {
+    const d = {};
+    draftFields(form).forEach(el => {
+      d[el.name] = (el.type === "checkbox" || el.type === "radio") ? (el.checked ? el.value : "") : el.value;
+    });
+    sessionStorage.setItem(draftKey(form.id), JSON.stringify(d));
+  } catch (e) { /* storage unavailable: nothing to do */ }
+}
+
+function restoreDraft(form) {
+  try {
+    const raw = sessionStorage.getItem(draftKey(form.id));
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    draftFields(form).forEach(el => {
+      if (!(el.name in d)) return;
+      if (el.type === "checkbox") el.checked = !!d[el.name];
+      else if (el.type === "radio") el.checked = d[el.name] === el.value;
+      else if (d[el.name] !== "") el.value = d[el.name];
+    });
+  } catch (e) { /* ignore a damaged draft */ }
+}
+
+function clearDraft(formId) {
+  try { sessionStorage.removeItem(draftKey(formId)); } catch (e) { /* ignore */ }
+}
+
+function initDrafts() {
+  ABP_DRAFT_FORMS.forEach(id => {
+    const f = document.getElementById(id);
+    if (!f) return;
+    restoreDraft(f);
+    f.addEventListener("input", () => saveDraft(f));
+    f.addEventListener("change", () => saveDraft(f));
+  });
+  if (typeof syncCourierAddress === "function") syncCourierAddress();
 }
