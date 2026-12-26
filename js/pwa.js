@@ -12,12 +12,48 @@ if ("serviceWorker" in navigator) {
 }
 
 // ---------- Install prompt (Add to Home Screen) ----------
+// The install card is NOT shown on the homepage. Customers see it on their dashboard (from the 2nd visit),
+// and an "Install app" link in the footer lets anyone install the app whenever they want.
 let deferredInstallPrompt = null;
+const ON_DASHBOARD = /\/dashboard(\.html)?\/?$/.test(location.pathname);
+
+let dashboardVisits = 0;
+if (ON_DASHBOARD) {
+  try {
+    dashboardVisits = (parseInt(localStorage.getItem("abp-dash-visits") || "0", 10) || 0) + 1;
+    localStorage.setItem("abp-dash-visits", String(dashboardVisits));
+  } catch (e) { /* storage unavailable */ }
+}
+
+// Footer "Install app" links are hidden until the browser says the app can be installed.
+function refreshInstallLinks() {
+  document.querySelectorAll("[data-install-app]").forEach(el => {
+    el.style.display = deferredInstallPrompt ? "" : "none";
+  });
+}
+document.addEventListener("DOMContentLoaded", refreshInstallLinks);
+
+async function runInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  refreshInstallLinks();
+  document.getElementById("install-banner")?.remove();
+}
+
+document.addEventListener("click", e => {
+  const link = e.target.closest("[data-install-link]");
+  if (!link) return;
+  e.preventDefault();
+  runInstall();
+});
 
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  showInstallBanner();
+  refreshInstallLinks();
+  if (ON_DASHBOARD && dashboardVisits >= 2) showInstallBanner();
 });
 
 function showInstallBanner() {
@@ -38,13 +74,7 @@ function showInstallBanner() {
   `;
   document.body.appendChild(banner);
 
-  document.getElementById("install-yes").addEventListener("click", async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    banner.remove();
-  });
+  document.getElementById("install-yes").addEventListener("click", runInstall);
 
   document.getElementById("install-no").addEventListener("click", () => {
     localStorage.setItem("abp-install-dismissed", "1");
@@ -53,6 +83,8 @@ function showInstallBanner() {
 }
 
 window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  refreshInstallLinks();
   document.getElementById("install-banner")?.remove();
 });
 
