@@ -1476,3 +1476,25 @@ footer .socials, .footer-grid .socials { justify-content: flex-start !important;
   .chat-widget { width: calc(100vw - 24px); max-width: none; right: 12px; max-height: min(74vh, 560px); }
   .chat-widget .chat-suggestions { max-height: 30vh; }
 }
+
+/* Floating buttons on the right side: WhatsApp (top), Telegram chat (middle), Assistant (bottom) */
+body { --fab-base: max(22px, env(safe-area-inset-bottom)); }
+body.has-bottom-nav { --fab-base: 82px; }
+body .chat-launcher { right: 24px; bottom: var(--fab-base); width: 56px; height: 56px; }
+body .tg-float {
+  position: fixed; right: 24px; bottom: calc(var(--fab-base) + 70px);
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, #2AABEE, #229ED9);
+  box-shadow: 0 8px 22px rgba(34,158,217,.45);
+  align-items: center; justify-content: center; z-index: 60;
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+body .tg-float:hover { transform: translateY(-4px) scale(1.06); }
+body .tg-float svg { width: 27px; height: 27px; margin-right: 2px; }
+body .wa-float { right: 22px; bottom: calc(var(--fab-base) + 70px); }
+body.has-tg-chat .wa-float { bottom: calc(var(--fab-base) + 140px); }
+body .chat-widget { right: 22px; bottom: calc(var(--fab-base) + 70px); }
+body.chat-open .wa-float, body.chat-open .tg-float { display: none; }
+@media (max-width: 520px) {
+  body .chat-widget { right: 12px; }
+}
