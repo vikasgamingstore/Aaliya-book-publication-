@@ -192,7 +192,7 @@ async function handleProfileSave(e) {
   e.preventDefault();
   const f = e.target;
   const msg = document.getElementById("profile-msg");
-  const fields = ["company_name","logo_url","favicon_url","description","facebook_url","instagram_url","telegram_url","whatsapp_group_url"];
+  const fields = ["company_name","logo_url","favicon_url","description","facebook_url","instagram_url","telegram_url","whatsapp_group_url","telegram_chat_url"];
   const updates = { updated_at: new Date().toISOString() };
   fields.forEach(k => { if (f[k]) updates[k] = f[k].value.trim() || null; });
 
