@@ -64,6 +64,14 @@ function applyCompanySettings(data) {
     if (waNumber) a.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`;
   });
 
+  // Telegram chat button (set from Admin > Settings). Accepts a full link, t.me/name, or just @username.
+  const tgChat = normalizeTelegramChat(data.telegram_chat_url);
+  document.querySelectorAll("[data-telegram-chat-link]").forEach(a => {
+    if (tgChat) { a.href = tgChat; a.style.display = "flex"; }
+    else a.style.display = "none";
+  });
+  document.body.classList.toggle("has-tg-chat", !!tgChat);
+
   // Favicon
   if (data.favicon_url) {
     let link = document.querySelector("link[rel='icon']");
@@ -171,3 +179,12 @@ document.addEventListener("DOMContentLoaded", () => {
     loadSiteContent();
   }
 });
+
+// Turns "@name", "name", "t.me/name" or a full link into a safe https link. Returns "" if it is not valid.
+function normalizeTelegramChat(value) {
+  let v = String(value || "").trim();
+  if (!v) return "";
+  if (/^@?[A-Za-z0-9_]{5,32}$/.test(v)) return "https://t.me/" + v.replace(/^@/, "");
+  if (/^(t\.me|telegram\.me)\//i.test(v)) v = "https://" + v;
+  return /^https:\/\/(t\.me|telegram\.me)\/[^\s"'<>]+$/i.test(v) ? v : "";
+}

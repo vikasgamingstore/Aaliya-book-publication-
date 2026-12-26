@@ -66,6 +66,7 @@ function toggleChat() {
   chatOpen = !chatOpen;
   const panel = document.getElementById("chat-widget");
   panel.classList.toggle("open", chatOpen);
+  document.body.classList.toggle("chat-open", chatOpen);
 
   if (chatOpen && !panel.dataset.started) {
     panel.dataset.started = "1";
