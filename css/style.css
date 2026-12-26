@@ -1499,9 +1499,21 @@ body.chat-open .wa-float, body.chat-open .tg-float { display: none; }
   body .chat-widget { right: 12px; }
 }
 
-/* Install banner: show at the top so it never covers the floating buttons (WhatsApp, Telegram, Assistant) */
+/* Install banner: small card at the bottom-left, away from the right-side buttons */
 body .install-banner,
-body.has-bottom-nav .install-banner { top: 78px; bottom: auto; }
+body.has-bottom-nav .install-banner {
+  top: auto; right: auto; left: 12px; bottom: var(--fab-base);
+  width: min(264px, calc(100vw - 118px)); max-width: none;
+  padding: 8px 10px; gap: 8px; border-radius: 14px; z-index: 55;
+  box-shadow: 0 6px 20px rgba(27,36,48,0.2);
+}
+body .install-banner img { width: 34px; height: 34px; border-radius: 8px; }
+body .install-banner .install-text { min-width: 0; }
+body .install-banner .install-text strong { font-size: 0.82rem; }
+body .install-banner .install-text span { font-size: 0.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body .install-banner .btn { padding: 6px 12px; min-height: 0; font-size: 0.78rem; flex-shrink: 0; }
+body .install-banner .install-close { font-size: 1.2rem; padding: 0 2px; flex-shrink: 0; }
+body.chat-open .install-banner { display: none; }
 @media (min-width: 780px) {
-  body .install-banner { top: 88px; bottom: auto; left: auto; right: 24px; }
+  body .install-banner { left: 24px; right: auto; bottom: 24px; width: 300px; }
 }
