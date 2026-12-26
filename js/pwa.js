@@ -31,7 +31,7 @@ function showInstallBanner() {
     <img src="/icons/icon-192.png" alt="" width="40" height="40">
     <div class="install-text">
       <strong>Install app</strong>
-      <span>Use Aaliya Books like an app on your phone</span>
+      <span>Works like an app</span>
     </div>
     <button class="btn btn-brass btn-sm" id="install-yes">Install</button>
     <button class="install-close" id="install-no" aria-label="Close">&times;</button>
