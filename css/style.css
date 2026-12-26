@@ -1498,3 +1498,10 @@ body.chat-open .wa-float, body.chat-open .tg-float { display: none; }
 @media (max-width: 520px) {
   body .chat-widget { right: 12px; }
 }
+
+/* Install banner: show at the top so it never covers the floating buttons (WhatsApp, Telegram, Assistant) */
+body .install-banner,
+body.has-bottom-nav .install-banner { top: 78px; bottom: auto; }
+@media (min-width: 780px) {
+  body .install-banner { top: 88px; bottom: auto; left: auto; right: 24px; }
+}
